@@ -6,9 +6,8 @@ import { useRouter } from "next/navigation";
 import { calculateImport, classifyImport, type ImportInput, type ImportLine, type ImportPolicy, type SharedExpense } from "@/lib/import-costs";
 import { offerEvidence, type SupplierOffer } from "@/lib/supplier-intelligence";
 import type { SupplierWorkspaceData } from "@/lib/supplier-workspace";
-import { approveImportPurchaseAction, configureSupplierQueryAction, importOffersAction, previewOffersAction, probeSupplierOfferAction, reviewSupplierProposalAction, saveImportPolicyAction, saveImportSimulationAction, saveOfferAction } from "@/app/admin/proveedores/intelligence-actions";
+import { approveImportPurchaseAction, importOffersAction, previewOffersAction, reviewSupplierProposalAction, saveImportPolicyAction, saveImportSimulationAction, saveOfferAction } from "@/app/admin/proveedores/intelligence-actions";
 import { formatCurrency } from "@/lib/format";
-import { SupplierAutomationPanel } from "./supplier-automation-panel";
 import { SupplierProductLinks } from "./supplier-product-links";
 import { evaluateCommercialMargin } from "@/lib/supplier-commercial";
 
@@ -20,7 +19,7 @@ function Amount({ value }: { value: number | null | undefined }) { return <>{val
 function Percent({ value }: { value: number | null }) { return <>{value === null ? "—" : `${value.toFixed(1)}%`}</>; }
 const emptyLine = (): ImportLine => ({ id: crypto.randomUUID(), title: "", quantity: 1, currency: "USD", origin: 0, acquisitionArsPerUnit: 0, originUnitsPerUsd: 1, kind: "general", sourceConfirmed: false });
 const emptyInput = (): ImportInput => ({ lines: [], expenses: [], expensesConfirmed: false, targetMargin: 30 });
-const tabs = ["Productos y proveedores", "Seguimiento", "Proveedores", "Comparador", "Simulador", "Pasador y logística", "Precios y stock", "Nuevos productos", "Historial"] as const;
+const tabs = ["Productos y proveedores", "Proveedores", "Comparador", "Simulador", "Pasador y logística", "Precios y stock", "Nuevos productos", "Historial"] as const;
 
 export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
   const router = useRouter();
@@ -36,8 +35,8 @@ export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
   const [supplierFilter, setSupplierFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [offerLimit, setOfferLimit] = useState(40);
-  const [fx, setFx] = useState(data.automation?.config.acquisitionArsPerUsd ?? 0), [unitsPerUsd, setUnitsPerUsd] = useState(0);
-  const [extra, setExtra] = useState(0);
+  const [fx, setFx] = useState(data.acquisitionArsPerUsd), [unitsPerUsd, setUnitsPerUsd] = useState(0);
+  const [extra] = useState(0);
   const [csvSupplier, setCsvSupplier] = useState(data.suppliers[0]?.id ?? "");
   const [csv, setCsv] = useState("");
   const [csvPreview, setCsvPreview] = useState<Awaited<ReturnType<typeof previewOffersAction>>>([]);
@@ -89,18 +88,11 @@ export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
     <nav aria-label="Herramientas de proveedores" className="flex flex-wrap gap-2">{tabs.map(t => <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => setTab(t)} className={tab === t ? button : secondary}>{t}</button>)}</nav>
     <div role="status" aria-live="polite" className={message ? "break-words rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950" : "sr-only"}>{pending ? "Procesando…" : message}</div>
     {tab==='Productos y proveedores'&&<SupplierProductLinks data={data}/>}
-    {tab==='Seguimiento'&&<SupplierAutomationPanel data={data}/>}
 
     {tab === "Proveedores" && <>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">{data.suppliers.map(s => <article key={s.id} className="min-w-0 rounded-2xl border border-zinc-200 bg-white p-5">
         <h2 className="font-bold">{s.name}</h2><p className="mt-2 text-sm text-zinc-600">{s.capabilities.details ?? "Capacidades pendientes de revisión."}</p>
         {s.website && <a className="mt-3 block break-all text-sm text-sky-800 underline" href={s.website} target="_blank" rel="noreferrer">Consultar sitio ↗</a>}
-        <p className="mt-2 text-xs text-zinc-600">Método: {s.query_mode === "product_page" ? "Ficha individual con identidad verificada" : s.query_mode === "public_browser" ? "Catálogo público mediante navegador" : s.query_mode === "csv" ? "CSV / carga manual" : "Carga manual"} · Revisión: {s.capabilities.reviewed_on ?? "Pendiente"}</p>
-        <form className="mt-4 space-y-3" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); act(() => configureSupplierQueryAction(s.id, f.get("authorized") === "on", Number(f.get("freshness"))), "Configuración guardada."); }}>
-          <Field label="Vigencia máxima de evidencia (horas)"><input name="freshness" className={field} type="number" min="1" max="720" defaultValue={s.freshness_hours} required /></Field>
-          {['product_page','public_browser'].includes(s.query_mode) && <label className="flex items-start gap-2 text-xs"><input name="authorized" type="checkbox" defaultChecked={s.automation_authorized} className="mt-1" />Habilitar seguimiento del catálogo público respetando las restricciones de esta fuente.</label>}
-          <button disabled={pending} className={secondary}>Guardar configuración</button>
-        </form>
       </article>)}</div>
       <section className="rounded-2xl border border-zinc-200 bg-white p-5">
         <h2 className="text-lg font-bold">Registrar una oferta o candidato</h2><p className="mt-2 text-sm text-zinc-600">Usá el identificador del proveedor y la variante exacta: capacidad, color, presentación, condición y accesorios. Vinculá sólo coincidencias verificadas. Sin vínculo se guarda como candidato privado.</p>
@@ -148,7 +140,7 @@ export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
       </div>
       <p className="text-sm text-amber-900">Orden por costo parcial calculable y evidencia vigente. Confirmá igualdad de variante antes de comparar. Los gastos pendientes y el volumen real pueden cambiar el resultado; no es una recomendación de compra.</p>
       <p className="text-sm text-zinc-600">{data.suppliers.map(s => `${s.name}: ${data.offers.filter(o => o.supplier_id === s.id).length} ofertas`).join(" · ")}</p>
-      {!compared.length && <p className="rounded-xl border p-5 text-sm">Sin ofertas registradas que coincidan. Solicitá una búsqueda desde Seguimiento o cargá una fuente real desde Proveedores.</p>}
+      {!compared.length && <p className="rounded-xl border p-5 text-sm">Sin ofertas registradas que coincidan. Cargá una fuente real desde Proveedores.</p>}
       <div className="grid gap-4 md:grid-cols-2">{compared.slice(0,offerLimit).map(({ o, supplier, evidence, result }) => {
         const prod = o.product_id ? data.products.find(p => p.id === o.product_id) : undefined;
         const cat = data.categories?.find(c => c.id === prod?.category_id);
@@ -176,7 +168,7 @@ export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
             )}
             {o.product_id && <p className="text-xs text-zinc-600">Stock propio MYA: consultar inventario verificado en Stock y costos. Disponibilidad del proveedor separada.</p>}
             <a href={o.source_url} target="_blank" rel="noreferrer" className="block text-sm text-sky-800 underline">Ficha de origen ↗</a>
-            <div className="flex flex-wrap gap-2"><button className={button} disabled={!o.origin_cost || pending} onClick={() => addOffer(o)}>Agregar a simulación</button><button className={secondary} disabled={pending || !supplier.automation_authorized || supplier.query_mode !== "product_page"} onClick={() => act(() => probeSupplierOfferAction(o.id), "Consulta registrada.")}>Verificar ficha</button></div>
+            <div className="flex flex-wrap gap-2"><button className={button} disabled={!o.origin_cost || pending} onClick={() => addOffer(o)}>Agregar a simulación</button></div>
           </article>
         );
       })}</div>

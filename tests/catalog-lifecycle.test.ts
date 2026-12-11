@@ -1,8 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { isPubliclyEligible } from "../src/lib/commerce-policy";
-import { catalogExclusion } from "../src/lib/supplier-tracker/catalog";
-import type { FoundProduct } from "../src/lib/supplier-tracker/adapters/shared";
 
 test("isPubliclyEligible: aprueba únicamente productos comerciales en estado AVAILABLE", () => {
   const availableProduct = {
@@ -89,63 +87,6 @@ test("isPubliclyEligible: respeta la vista administrativa con bypass autorizado"
   };
   assert.equal(isPubliclyEligible(blockedProduct, { admin: false }), false);
   assert.equal(isPubliclyEligible(blockedProduct, { admin: true }), true);
-});
-
-test("catalogExclusion: descarta consumibles menores pero preserva herramientas y sets", () => {
-  const looseScrews = {
-    externalId: "1",
-    url: "https://www.totalherramientasoficial.com.py/tornillo-drywall",
-    title: "TOTAL TORNILLO WJDS4205121 DRYWALL 4.2X51MM 200PCS",
-    cost: 2.2,
-    currency: "USD",
-    availability: "in_stock",
-    variantKey: "source",
-    warnings: [],
-  } as unknown as FoundProduct;
-  assert.ok(catalogExclusion("total", looseScrews));
-
-  const looseWashers: FoundProduct = {
-    ...looseScrews,
-    title: "TOTAL ARANDELAS PLANAS 6MM 100PCS",
-  };
-  assert.ok(catalogExclusion("total", looseWashers));
-
-  const motorBrushes: FoundProduct = {
-    ...looseScrews,
-    title: "WADFOW CARBONES PARA MOTOR 2PCS WCB01",
-  };
-  assert.ok(catalogExclusion("total", motorBrushes));
-
-  // Herramientas que contienen palabras de ferretería pero SON herramientas valiosas:
-  const benchVise: FoundProduct = {
-    ...looseScrews,
-    title: "TOTAL TORNILLO DE BANCO THT6146 4\" 6.7KG",
-  };
-  assert.equal(catalogExclusion("total", benchVise), null);
-
-  const boltCutter: FoundProduct = {
-    ...looseScrews,
-    title: "TOTAL CORTADOR DE TORNILLOS THT113186 18\"",
-  };
-  assert.equal(catalogExclusion("total", boltCutter), null);
-
-  const extractor: FoundProduct = {
-    ...looseScrews,
-    title: "WADFOW EXTRACTOR DE PERNOS Y TORNILLOS 6PCS WART1D06",
-  };
-  assert.equal(catalogExclusion("total", extractor), null);
-
-  const clawHammer: FoundProduct = {
-    ...looseScrews,
-    title: "TOTAL MARTILLO CLAVO GALPONERO TAT73166 16OZ",
-  };
-  assert.equal(catalogExclusion("total", clawHammer), null);
-
-  const completeKit: FoundProduct = {
-    ...looseScrews,
-    title: "TOTAL SET KIT DE TUBOS Y PUNTAS EN CAJA 142 PIEZAS",
-  };
-  assert.equal(catalogExclusion("total", completeKit), null);
 });
 
 test("Regla de los 7 días: modelo conceptual de transición Día 0 -> Día 7", () => {

@@ -112,7 +112,6 @@ Verificar las versiones instaladas mediante `package.json` y el lockfile.
 
 `src/lib/` — Servicios, motores comerciales, integraciones y utilidades.
 
-`src/lib/supplier-tracker/` — Sistema de rastreo de proveedores.
 
 `src/lib/supabase/` — Clientes y utilidades de Supabase.
 
@@ -192,17 +191,7 @@ Los demás proveedores históricos deben permanecer archivados mientras no exist
 
 ### Funcionamiento del sistema
 
-MYA dispone de un sistema de rastreo que puede:
-
-- Descubrir referencias comerciales.
-- Registrar URLs originales.
-- Consultar fichas de proveedores compatibles.
-- Guardar precios y monedas.
-- Verificar disponibilidad cuando existe evidencia suficiente.
-- Relacionar ofertas con productos.
-- Comparar proveedores.
-- Registrar historial de observaciones.
-- Generar candidatos de importación.
+Desde el 11/12/2026, el control de proveedores se hace fuera de la app. El admin permite revisar ofertas guardadas, vínculos, costos y simulaciones. Corregir diferencias verificadas manualmente. Las tablas del rastreador conservan el historial. Ver [inventario y plan de retiro](docs/suppliers/RETIRO-2026-12-11.md).
 
 El descubrimiento es privado y no equivale a publicación comercial.
 
@@ -348,7 +337,7 @@ Estos estados describen la política comercial objetivo, no garantizan que ya ex
 La decisión comercial del 10/11/2026 establece como objetivo:
 
 - Ocultar inmediatamente una referencia cuando todos sus proveedores válidos confirmen falta de stock.
-- Mantenerla bajo seguimiento.
+- Revisarla fuera de la tienda.
 - Archivar lógicamente después de siete días consecutivos sin stock confirmado.
 - Permitir que regrese a Oportunidades al recuperar disponibilidad.
 - Exigir nuevamente los controles de publicación antes de reactivarla.
@@ -452,13 +441,11 @@ Rutas relevantes:
 
 - `/admin/oportunidades`
 - `/admin/oportunidades/importacion`
-- `/admin/proveedores/rastreador`
 - `/admin/proveedores/inteligencia`
 
 Servicios principales:
 
 - `src/lib/supplier-opportunities.ts`
-- `src/lib/supplier-tracker/`
 - `src/lib/supplier-matching.ts`
 - `src/lib/supplier-crosslinks.ts`
 - `src/lib/catalog-import-plan.ts`
@@ -501,7 +488,7 @@ Las exclusiones comerciales deben distinguir producto, presentación y categorí
 
 ### Automatización
 
-El descubrimiento puede continuar de forma exhaustiva.
+No hay descubrimiento ni sincronización de proveedores en la app.
 
 La publicación debe mantener los controles comerciales correspondientes.
 
@@ -608,7 +595,7 @@ Funcionalidades existentes o con soporte en código:
 - Precios.
 - Costos.
 - Proveedores.
-- Rastreador.
+- Revisión manual de ofertas y costos.
 - Oportunidades.
 - Clientes.
 - Pedidos.
@@ -627,7 +614,7 @@ Un administrador debe poder comprender rápidamente:
 - Qué productos están publicados.
 - Cuáles tienen disponibilidad.
 - Cuáles están agotados.
-- Qué sincronizaciones fallaron.
+- Qué datos necesitan verificación externa.
 - Qué precios requieren revisión.
 - Qué oportunidades son relevantes.
 - Qué cambios se hicieron automáticamente.
@@ -638,21 +625,11 @@ El objetivo es reducir tareas manuales y mejorar la claridad del negocio.
 
 ## 13. Automatizaciones y ejecución local
 
-La sincronización alojada utiliza procesos de Supabase y Vercel.
-
-El sistema de proveedores dispone de trabajos separados de descubrimiento y seguimiento.
-
-Consultar los crons y funciones realmente activos antes de instalar, modificar o duplicar automatizaciones.
+Se mantienen correos, reservas y precios mayoristas. El retiro de los cinco jobs y de Edge requiere una operación remota separada y autorizada. No inferir despliegue por el estado de Git.
 
 ### PC del dueño
 
 No utilizar Windows como servidor permanente del negocio.
-
-La herramienta local de proveedores se inicia manualmente.
-
-Referencia:
-
-`docs/suppliers/LOCAL-MANUAL-2026-11-05.md`
 
 No reinstalar tareas antiguas de Windows ni procesos permanentes sin una nueva autorización expresa.
 
@@ -755,13 +732,13 @@ Asegurar consistencia entre catálogo, buscador, fichas y checkout.
 
 ### Prioridad alta
 
-**Sincronización**
+**Disponibilidad**
 
 Resolver fichas con disponibilidad vencida, evitando confundir errores técnicos con falta de stock.
 
 **Oportunidades**
 
-Aplicar clasificación de relevancia comercial sin dejar de descubrir referencias útiles.
+Aplicar clasificación de relevancia comercial sobre referencias registradas.
 
 **Datos incompletos**
 

@@ -1,7 +1,7 @@
 // Synthetic local UI validation. All database traffic goes to this process; no supplier/network writes.
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
-import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { readFile, mkdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { chromium } from "@playwright/test";
@@ -17,7 +17,6 @@ const stamp=new Date().toISOString();
 const suppliers=[{id:supplierId,name:"Proveedor ficticio QA",website:"https://www.starcompany-py.com/",official_key:"star-company",query_mode:"product_page",automation_authorized:false,freshness_hours:24,is_active:true,capabilities:{details:"Datos sintéticos para probar la interfaz; no es una cotización real.",reviewed_on:"2026-10-20"}}];
 const offers=[{id:"66666666-6666-4666-8666-666666666666",supplier_id:supplierId,product_id:null,variant_id:null,external_id:"123",variant_key:"50ml",title:"Producto ficticio QA 50 ml",brand:"QA",model:"QA50",gtin:null,source_url:"https://www.starcompany-py.com/qa",origin_cost:100,currency:"USD",availability:"in_stock",verification:"verified",cost_checked_at:stamp,availability_checked_at:stamp,last_success_at:stamp,last_attempt_at:stamp,last_error:null}];
 const simulations=[],purchases=[],observations=[],policies=[{id:policyId,config,created_at:stamp}];
-const searches=[];
 const automationMigration=await readFile('supabase/migrations/20261020170000_supplier_automation.sql','utf8');
 let trackingConfig=JSON.parse(automationMigration.match(/insert into supplier_tracking_settings\(config\) values \('([\s\S]*?)'\);/)[1]);
 let role="admin", forbiddenWrites=0;
@@ -47,11 +46,6 @@ const api=createServer(async(req,res)=>{
   if(path.endsWith("/supplier_observations")) return done(observations);
   if(path.endsWith("/supplier_proposals")) return done([]);
   if(path.endsWith('/supplier_tracking_settings')){if(body)trackingConfig=body.config;return done({id:true,config:trackingConfig});}
-  if(path.endsWith('/supplier_sync_queue')){res.setHeader('Content-Range','0-0/1');return done([]);}
-  if(path.endsWith('/supplier_sync_runs'))return done([{id:policyId,worker:'local-public-catalog',started_at:stamp,completed_at:stamp,status:'success',report:{}}]);
-  if(path.endsWith('/supplier_source_health'))return done([{supplier_id:supplierId,status:'connected',message:'Datos sintéticos de QA',last_attempt_at:stamp,last_success_at:stamp,products_seen:1}]);
-  if(path.endsWith('/supplier_price_decisions'))return done([]);
-  if(path.endsWith('/supplier_search_requests')){if(body)searches.unshift({id:crypto.randomUUID(),query:body.query,state:'queued',created_at:new Date().toISOString()});return done(searches);}
   if(path.endsWith("/rpc/import_supplier_observations_v1")) { observations.push(...body.rows_input);return done(body.rows_input.length); }
   return done([]);
 });
@@ -88,7 +82,7 @@ try {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`admin ${section} ${width} overflow`);
   }
   await page.getByRole("navigation",{name:"Herramientas del panel"}).getByRole("button",{name:"Productos",exact:true}).click();
-  await page.getByText("Procesar lote de seguimiento",{exact:true}).waitFor();
+  await page.getByText("Abastecimiento mayorista",{exact:true}).waitFor();
   await page.screenshot({path:resolve(root,`admin-${width}.png`),fullPage:true});
  }
  assert.deepEqual(errors,[]);assert.equal(forbiddenWrites,0);console.log("UI aislada: ambas rutas, 320/390/768/1440, modales, enlaces y sin escrituras: OK");

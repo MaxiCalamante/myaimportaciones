@@ -2,7 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import type { CatalogSyncSnapshot } from "../src/app/admin/proveedores/catalog-sync-actions";
+// Pre-retirement SQL contract. The application no longer reads this queue.
+type CatalogSyncSnapshot = {
+  total: number; processed: number; own: number; review: number; queries: number;
+  checked: number; issues: number; finishedAt: string | null;
+  recent: {available: number}[];
+  rows: {status: string; position: number; message: string | null; available: number; missing_variants: boolean}[];
+};
 
 test("full catalog progress follows real queue results and classifies unsupported products", async () => {
   const db = new PGlite();

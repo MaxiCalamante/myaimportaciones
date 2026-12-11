@@ -3,8 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { calculateImport, classifyImport, type ImportPolicy } from './import-costs';
 import { quoteCatalogPrice, type CatalogPricingRule } from './catalog-pricing';
 import { offerEvidence, supplierSourceUrl, type SupplierOffer, type IntelligenceSupplier } from './supplier-intelligence';
-import { acquisitionFxFresh } from './supplier-usdt';
-import type { TrackingConfig } from './supplier-automation';
+import { acquisitionFxFresh, type UsdtSettings } from './supplier-usdt';
 import { readAllPages } from './read-all-pages';
 import { readAdminProducts } from './admin-catalog-read';
 import { matchTargets, type MatchProduct, type MatchVariant } from './supplier-matching';
@@ -48,7 +47,7 @@ async function pricingContext(db:SupabaseClient){
  if(suppliers.error||categories.error)throw new Error('No se pudieron leer proveedores y categorías.');
  if(settings.error||policy.error)throw new Error('No se pudo leer la configuración de abastecimiento.');
  if(pricing.error&&!['42P01','PGRST205'].includes(pricing.error.code))throw new Error('No se pudieron leer las reglas comerciales.');
- return{settings:settings.data?.config as TrackingConfig|undefined,policy:policy.data as {id:string;config:ImportPolicy}|null,pricing:pricing.data as {id:string;config:CatalogPricingRule}|null,suppliers:(suppliers.data??[]) as IntelligenceSupplier[],categories:categories.data??[]};
+ return{settings:settings.data?.config as (UsdtSettings & {shippingPaidByMya:boolean;shippingArs:number}) | undefined,policy:policy.data as {id:string;config:ImportPolicy}|null,pricing:pricing.data as {id:string;config:CatalogPricingRule}|null,suppliers:(suppliers.data??[]) as IntelligenceSupplier[],categories:categories.data??[]};
 }
 type PricingContext=Awaited<ReturnType<typeof pricingContext>>;
 function estimate(o:SupplierOffer,ctx:PricingContext,categoryId:string){

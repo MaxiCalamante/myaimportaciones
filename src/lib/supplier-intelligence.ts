@@ -2,8 +2,8 @@
 import Papa from "papaparse";
 
 export interface IntelligenceSupplier {
-  id: string; name: string; website: string | null; official_key: string | null; query_mode: string;
-  automation_authorized: boolean; freshness_hours: number; is_active: boolean;
+  id: string; name: string; website: string | null; official_key: string | null;
+  freshness_hours: number; is_active: boolean;
   capabilities: { details?: string; reviewed_on?: string };
 }
 export interface SupplierOffer {
@@ -15,7 +15,7 @@ export interface SupplierOffer {
   last_attempt_at: string | null; last_error: string | null;
 }
 export type OfferObservation = Omit<SupplierOffer, "id" | "cost_checked_at" | "availability_checked_at" | "last_success_at" | "last_attempt_at" | "last_error"> & {
-  method: "manual" | "csv" | "product_page"; observed_at: string;
+  method: "manual" | "csv"; observed_at: string;
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function supplierSourceUrl(raw: string, supplier: Pick<IntelligenceSupplier, "website">) {

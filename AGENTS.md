@@ -271,7 +271,7 @@ Cuando todos los proveedores válidos confirman que un producto está agotado:
 1. Ocultarlo inmediatamente del catálogo público.
 2. Impedir nuevas compras.
 3. Registrar la fecha y evidencia.
-4. Mantener el seguimiento de sus proveedores.
+4. Revisar sus proveedores fuera de la tienda.
 5. Conservar sus relaciones e historial.
 
 Si otro proveedor autorizado dispone del mismo producto y variante exacta, evaluar mantenerlo visible con precio y costos recalculados.
@@ -306,7 +306,7 @@ Una verificación vencida no es una prueba de agotamiento.
 
 Ante incertidumbre, evitar nuevas compras sin verificación suficiente y aplicar una política de visibilidad segura, sin destruir información.
 
-Si falla masivamente un proveedor o el rastreador, detectar el incidente antes de archivar cientos de productos.
+Si falla masivamente un proveedor, detectar el incidente antes de archivar cientos de productos.
 
 ### Consistencia pública
 
@@ -332,11 +332,11 @@ El checkout debe revalidar precio y disponibilidad antes de confirmar la operaci
 
 ---
 
-## 7. Rastreador y oportunidades comerciales
+## 7. Control externo y oportunidades comerciales
 
 **Descubrir productos no significa publicarlos.**
 
-El objetivo del rastreador es mantener información amplia sobre los proveedores.
+El control de proveedores se realiza fuera de la aplicación. Las diferencias verificadas se corrigen manualmente en el admin.
 
 El objetivo de la tienda es publicar productos seleccionados, confiables y rentables.
 
@@ -346,7 +346,7 @@ El objetivo de la tienda es publicar productos seleccionados, confiables y renta
 
 Los candidatos descubiertos permanecen privados hasta superar los controles correspondientes.
 
-La importación automática de borradores se mantiene desactivada por defecto, salvo autorización expresa.
+La importación de borradores se realiza manualmente sobre ofertas guardadas.
 
 No publicar directamente candidatos sin completar su validación comercial.
 
@@ -576,9 +576,8 @@ Está prohibido instalar sin autorización:
 - Automatizaciones de arranque.
 - Ventanas de consola en segundo plano.
 
-La herramienta local de proveedores puede ejecutarse manualmente cuando el dueño la inicia o solicita explícitamente.
+El servidor local del rastreador se retiró. Ver `docs/suppliers/RETIRO-2026-12-11.md`. Los procedimientos anteriores de seguimiento son históricos.
 
-Su documentación se encuentra en `docs/suppliers/LOCAL-MANUAL-2026-11-05.md`.
 
 ---
 
@@ -694,7 +693,7 @@ Medir:
 - Productos sin fuente.
 - Duplicados.
 - Oportunidades pendientes.
-- Errores del rastreador.
+- Diferencias verificadas con proveedores.
 
 Comparar resultados con la situación anterior cuando exista una referencia confiable.
 

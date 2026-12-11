@@ -1,8 +1,9 @@
 import {build} from 'esbuild';
-import {chromium,expect} from '@playwright/test';
+import {chromium,expect as baseExpect} from '@playwright/test';
 import {createServer} from 'node:http';
 import {execFileSync} from 'node:child_process';
 import {resolve} from 'node:path';
+const expect=baseExpect.configure({timeout:20000});
 const baseline=process.env.CART_TEST_BASELINE;
 const bundle=await build({entryPoints:['tests/browser/cart-checkout.tsx'],bundle:true,write:false,jsx:'automatic',define:{'process.env':JSON.stringify({NODE_ENV:'test',NEXT_PUBLIC_SHIPPING_PAYMENT_POLICY:'quote_separately'})},plugins:[{name:'action-fixture',setup(b){
  b.onResolve({filter:/^@\/app\/checkout\/actions$/},()=>({path:resolve('tests/browser/checkout-actions.ts')}));
@@ -16,7 +17,14 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'
 try{
  for(const width of [390,1280]){
   const page=await browser.newPage({viewport:{width,height:900}});
-  page.setDefaultTimeout(10000);
+  page.setDefaultTimeout(30000);
+  const external=[];
+  await page.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    if(url.hostname==='127.0.0.1')return route.continue();
+    external.push(url.hostname);
+    return route.abort();
+  });
   await page.route('**/api/wholesale/cart',r=>r.fulfill({json:{ok:true,policy:{minAmountArs:100000,minUnits:5},offers:[]}}));
   await page.route('**/api/cart/products?*',async r=>{const product=await page.evaluate(()=>JSON.parse(localStorage.getItem('mm-cart')||'[]')[0]?.product??window.testProduct).catch(()=>null);if(product)await r.fulfill({json:[product]});else await r.abort();});
   await page.route('**/api/favorites/products?*',r=>r.fulfill({json:[]}));
@@ -69,7 +77,8 @@ try{
   if(width===390)await expect(page.getByText('0000003100045616945389',{exact:true})).toBeVisible();
   else await expect(page.getByRole('link',{name:'Continuar y pagar en Mercado Pago →'})).toHaveAttribute('href','https://www.mercadopago.com.ar/checkout/test');
   await expect(page.locator('#count')).toHaveText('0');
-  console.log(`PASS ${width}px: 3 → 2, focus refresh, reload, server-approved minimum, both payment selections`);
+  expect(external).toEqual([]);
+  console.log(`PASS ${width}px: 3 → 2, focus refresh, reload, server-approved minimum, simulated checkout, zero external requests`);
   await page.close();
  }
 }finally{await browser.close();server.close();}

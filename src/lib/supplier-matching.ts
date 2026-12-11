@@ -1,4 +1,4 @@
-import {titleIdentity} from './supplier-public-data';
+function titleIdentity(value:string){return value.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');}
 
 export interface MatchProduct {id:string;title:string;brand?:string|null;model?:string|null;sku?:string|null;source_url?:string|null;has_variants?:boolean;specifications?:Record<string,string>|null}
 export interface MatchVariant {id:string;product_id:string;title:string;sku?:string|null;options?:Record<string,string>|null}
@@ -186,18 +186,4 @@ export function createSupplierMatcher(targets: MatchTarget[]) {
 
 export function matchSupplierProduct(source: MatchSource, targets: MatchTarget[]) {
  return createSupplierMatcher(targets)(source);
-}
-
-/** Full catalog scope; brands group independent products into reusable supplier searches. */
-export function discoveryPlan(products:MatchProduct[],suppliers:Array<{id:string;official_key:string|null}>){
- const jobs:Array<{supplier_id:string;query:string;product_ids:string[]}>=[];
- for(const supplier of suppliers){const groups=new Map<string,string[]>();
-  for(const p of products){let query=p.brand?.trim()||p.model?.trim()||p.title.slice(0,60);
-   if(supplier.official_key==='total'&&/total|wadfow/i.test(p.brand??''))query=p.model?.trim()||query;
-   if(p.brand==='Apple')query=/iPhone/i.test(p.title)?'iPhone':p.model?.trim()||'Apple';
-   const key=query.toLowerCase();groups.set(key,[...(groups.get(key)??[]),p.id]);
-  }
-  for(const [query,ids]of groups)jobs.push({supplier_id:supplier.id,query:query.slice(0,80),product_ids:ids});
- }
- return jobs;
 }

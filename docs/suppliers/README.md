@@ -1,8 +1,18 @@
+# Proveedores de MYA · 11/12/2026
+
+El control se hace fuera de la tienda. Corregir las discrepancias verificadas en el admin. La disponibilidad del proveedor y el conteo físico de MYA se registran por separado. Conservar las fechas, los costos y la evidencia de cada oferta. La tabla privada `suppliers` es la referencia para comprobar permisos vigentes.
+
+Ver [inventario, pruebas, baja de jobs y rollback inactivo](RETIRO-2026-12-11.md). El cambio está preparado en Git. Su ejecución en Supabase y el despliegue en Vercel se verifican por separado. No ejecutar procedimientos antiguos de instalación, consulta automática o reactivación.
+
+## Antecedentes históricos hasta noviembre de 2026
+
+Las secciones siguientes documentan versiones anteriores, incluidas las tarifas de referencia y las restricciones de las fuentes. No acreditan vigencia de permisos, costos ni automatizaciones.
+
 ## Propuesta local de rentabilidad — 06/11/2026
 
 Objetivos nuevos: contribución 30% minorista, 18% mayorista y piso absoluto 10%. Política decimal preparada en modo simulación, sin aplicación productiva. Ver [fórmulas e impacto](../USD-PROFITABILITY.md) y [corrección postauditoría](../POST-AUDIT-2026-11-06.md). Prevalece sobre la conservación de margen histórico para el recorrido nuevo. No reactivar proveedores archivados ni motores de precios heredados para eludir la validación USD. Ninguna aprobación de tarifas o costos se infiere de las muestras HTTP.
 
-## Proveedores y rastreador vigente — 06/11/2026
+## Proveedores y rastreador histórico — 06/11/2026
 
 Decisión expresa del dueño: sólo Atacado Connect (`atacadoconnect.com`), Atacado USA (`atacadousa.com.py`), Star Company (`starcompany-py.com`) y Total Herramientas Oficial (`totalherramientasoficial.com.py`). Las referencias posteriores a nueve proveedores son históricas. La tabla privada `suppliers` conserva cinco archivados por auditoría; no reactivarlos ni consultarlos automáticamente. Star Company fue comprobado por dominio e identidad; no se interpretó como Star Compass.
 
@@ -22,7 +32,7 @@ Ampliación del mismo día: sincronización durante el recorrido y ajustes autom
 
 Revisión de vínculos y variantes del 01/11/2026: [LINKING-2026-11-01.md](LINKING-2026-11-01.md). Atlántico dispone ahora de lector HTTP de ficha primaria y confirmación administrativa de propuestas por lote. La cobertura restante sigue explícitamente pendiente.
 
-## Funcionamiento actual
+## Funcionamiento histórico
 
 Los nueve proveedores oficiales estan registrados en `suppliers`. Ocho catalogos publicos devolvieron productos reales: Star Company, Vencell Alberdi, Neo Import, Atacado USA, Total Herramientas Oficial, Atlantico Shop, Atacado Connect y Mobile Zone. Madrid Center restringe el acceso automatizado y dispone de importacion CSV o carga manual. No se evitan controles de acceso ni se usan claves internas.
 

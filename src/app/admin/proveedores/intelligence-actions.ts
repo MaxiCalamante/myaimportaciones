@@ -5,7 +5,6 @@ import { parseObservation, parseOffersCsv, offerEvidence, type IntelligenceSuppl
 import { calculateImport, validatePolicy, type ImportInput, type ImportPolicy } from "@/lib/import-costs";
 import { revalidatePath } from "next/cache";
 import { validId } from "@/lib/admin-product";
-import { probeRegisteredOffer } from "@/lib/supplier-offer-adapters";
 import { isDeepStrictEqual } from "node:util";
 
 function refresh() { revalidatePath("/admin/proveedores/inteligencia"); }
@@ -88,27 +87,4 @@ export async function reviewSupplierProposalAction(id: string, status: "approved
   const { data, error } = await db.from("supplier_proposals").update({ status, reviewed_at: new Date().toISOString(), reviewed_by: user?.id }).eq("id", id).eq("status", "pending").select("id").single();
   if (error || !data) throw new Error("La propuesta ya fue revisada o no existe.");
   refresh();
-}
-export async function configureSupplierQueryAction(id: string, authorized: boolean, freshness: number) {
-  const db = await getAdminClient(); await supplierById(db, id);
-  if (typeof authorized !== "boolean" || !Number.isInteger(freshness) || freshness < 1 || freshness > 720) throw new Error("Revisá autorización y vigencia de evidencia.");
-  const { error } = await db.from("suppliers").update({ automation_authorized: authorized, freshness_hours: freshness }).eq("id", id);
-  if (error) throw new Error("No se pudo guardar la configuración del proveedor.");
-  refresh();
-}
-export async function probeSupplierOfferAction(id: string) {
-  const db = await getAdminClient(); validId(id);
-  const { data: raw, error } = await db.from("supplier_offers").select("*").eq("id", id).single();
-  if (error || !raw) throw new Error("Oferta inexistente.");
-  const offer = raw as SupplierOffer, supplier = await supplierById(db, offer.supplier_id);
-  if (!supplier.automation_authorized || supplier.query_mode !== "product_page") throw new Error("Falta autorización de consulta o adaptador validado. Usá CSV o carga manual.");
-  if (offer.last_attempt_at && Date.now() - Date.parse(offer.last_attempt_at) < 60000) throw new Error("Esperá un minuto entre consultas de la misma ficha.");
-  const { error: claimError } = await db.rpc("claim_supplier_query_v1", { offer_input: id });
-  if (claimError) throw new Error(claimError.message);
-  const outcome = await probeRegisteredOffer(offer, supplier);
-  const p = outcome.ok ? parseObservation({ ...offer, ...outcome.values, observed_at: new Date().toISOString() }, supplier, "product_page")
-    : { supplier_id: supplier.id, external_id: offer.external_id, variant_key: offer.variant_key, method: outcome.missing ? "not_found" : "error", observed_at: new Date().toISOString(), message: outcome.message };
-  const { error: saveError } = await db.rpc("record_supplier_observation_v1", { p });
-  if (saveError) throw new Error("La consulta terminó pero no se pudo registrar el resultado.");
-  refresh(); return outcome.ok ? "Evidencia registrada; revisá las propuestas antes de cambiar el catálogo." : outcome.message;
 }

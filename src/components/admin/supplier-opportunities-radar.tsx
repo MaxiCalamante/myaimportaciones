@@ -976,7 +976,7 @@ export function SupplierOpportunitiesRadar({
 
                 <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm leading-6 text-sky-950">
                   {importActionChoice === "link" && activeOpportunity.matchedProductId
-                    ? "Se vinculará la oferta al producto existente conservando su título, fotos autorizadas y precios vigentes. El proveedor se sumará para seguimiento de stock y costos."
+                    ? "Se vinculará la oferta al producto existente conservando su título, fotos autorizadas y precios vigentes."
                     : "Se guarda el título, el enlace y los datos comprobables de la oferta. Revisá las fotos, la descripción, el costo y la disponibilidad antes de publicar."}
                 </div>
                 <div className="pt-2 flex items-center justify-end gap-2">

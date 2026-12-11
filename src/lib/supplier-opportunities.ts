@@ -8,12 +8,6 @@ import {
   getCategoryMarginBenchmark,
   evaluateWithMarketBenchmark,
 } from "./supplier-commercial";
-import { fetchSupplierPage, readSupplierHtml } from "./supplier-url";
-import { productImageUrl } from "./admin-product";
-import { publicReadRules } from "./supplier-automation";
-import { supplierSourceUrl } from "./supplier-intelligence";
-import { inspectSupplierProduct } from "./supplier-offer-adapters";
-import { primaryJsonLd } from "./supplier-public-data";
 import { calculateImport, classifyImport, type ImportPolicy } from "./import-costs";
 import { acquisitionFxFresh } from "./supplier-usdt";
 import { createSupplierMatcher, matchTargets, type MatchProduct } from './supplier-matching';
@@ -557,26 +551,6 @@ export async function searchSupplierOpportunities(
   };
 }
 
-
-/** Only accept the primary structured product with an exact supplier ID. Variant listings need review. */
-export function imageFromOpportunityPage(html: string, offer: { external_id: string | null; variant_key: string | null; source_url: string }): string | null {
-  if (!offer.external_id || !["base", "attribute:0", `listing:${offer.external_id}`].includes(offer.variant_key ?? "")) return null;
-  // Related-item lists may contain the same SKU. Only a top-level Product is accepted.
-  const products: Record<string, unknown>[] = [];
-  for (const match of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
-    try {
-      const item = JSON.parse(match[1]);
-      if (item && !Array.isArray(item) && (item["@type"] === "Product" || (Array.isArray(item["@type"]) && item["@type"].includes("Product"))) && String(item.productID ?? item.sku ?? "") === offer.external_id) products.push(item);
-    } catch { /* malformed structured data is not evidence */ }
-  }
-  if (products.length !== 1) return null;
-  const raw = products[0].image;
-  const image = Array.isArray(raw) ? raw[0] : raw;
-  const url = typeof image === "string" ? image : image && typeof image === "object" ? (image as Record<string, unknown>).url : null;
-  if (typeof url !== "string") return null;
-  try { return productImageUrl(new URL(url, offer.source_url).href) || null; } catch { return null; }
-}
-
 /** Infer a model only when the supplier title contains exactly one unambiguous code. */
 export function opportunityModel(title: string, explicitModel: string | null): string {
   if (explicitModel?.trim()) return explicitModel.trim();
@@ -584,139 +558,6 @@ export function opportunityModel(title: string, explicitModel: string | null): s
     .filter(value => value.length >= 5 && !/^(IPHONE|WIFI|USB|SSD|RAM|LED|IOS)/.test(value));
   const unique = [...new Set(candidates)];
   return unique.length === 1 ? unique[0] : "";
-}
-
-/** Extrae tanto la portada principal como las imágenes secundarias del carrusel o galería del proveedor. */
-export function opportunityImagesFromPage(
-  html: string,
-  offer: { external_id: string | null; variant_key: string | null; source_url: string }
-): { mainImage: string | null; galleryImages: string[] } {
-  const cleanUrl = (u: string) => u.replace(/\/produtos\/(?:400|qm)\//, "/produtos/1500/");
-  const gallerySet = new Set<string>();
-
-  const baseMain = imageFromOpportunityPage(html, offer);
-  if (baseMain) {
-    gallerySet.add(cleanUrl(baseMain));
-  }
-
-  // 1. Extraer imágenes de PrestaShop (#product-details data-product JSON - Star Company, etc.)
-  const tag = [...html.matchAll(/<[^>]+>/g)].map(m => m[0]).find(t => /\bid\s*=\s*["']product-details["']/i.test(t));
-  const attr = tag?.match(/\bdata-product\s*=\s*(["'])([\s\S]*?)\1/i)?.[2];
-  if (attr) {
-    try {
-      const decoded = attr.replace(/&quot;/g, '"').replace(/&#(?:0*39|x0*27);/gi, "'").replace(/&amp;/g, "&");
-      const p = JSON.parse(decoded);
-      if (Array.isArray(p.images)) {
-        for (const img of p.images) {
-          const largeUrl = img.large?.url || img.bySize?.large_default?.url || img.bySize?.home_default?.url;
-          if (largeUrl) {
-            try {
-              const full = productImageUrl(new URL(largeUrl, offer.source_url).href);
-              if (full) gallerySet.add(full);
-            } catch {}
-          }
-        }
-      }
-    } catch {}
-  }
-
-  // 2. Extraer imágenes de Atacado USA (.av-detail-photo)
-  const avMatch = html.match(/class=["']av-detail-photo["'][^>]*>[\s\S]*?<img[^>]+src=["']([^"']+)["']/i);
-  if (avMatch) {
-    try {
-      const full = productImageUrl(new URL(avMatch[1], offer.source_url).href);
-      if (full) gallerySet.add(full);
-    } catch {}
-  }
-
-  // 3. Extraer imágenes secundarias de JSON-LD
-  for (const match of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
-    try {
-      const item = JSON.parse(match[1]);
-      if (
-        item &&
-        !Array.isArray(item) &&
-        String(item.productID ?? item.sku ?? "") === offer.external_id &&
-        (item["@type"] === "Product" || (Array.isArray(item["@type"]) && item["@type"].includes("Product")))
-      ) {
-        const raw = item.image;
-        const list = Array.isArray(raw) ? raw : [raw];
-        for (const entry of list) {
-          const u = typeof entry === "string" ? entry : entry && typeof entry === "object" ? (entry as Record<string, unknown>).url : null;
-          if (typeof u === "string") {
-            try {
-              const full = productImageUrl(new URL(cleanUrl(u), offer.source_url).href);
-              if (full) gallerySet.add(full);
-            } catch {}
-          }
-        }
-      }
-    } catch {}
-  }
-
-  // 4. Extraer imágenes del HTML vinculadas a este producto específico
-  const trayIdMatch = offer.source_url.match(/-(\d+)\.html/);
-  const trayId = trayIdMatch ? trayIdMatch[1] : null;
-
-  const imgRegex = /(?:src|data-zoom-image|data-image|data-large|data-image-large-src)=["']([^"']+)["']/gi;
-  for (const m of html.matchAll(imgRegex)) {
-    const rawUrl = m[1];
-    // En Tray (Total Herramientas), filtrar estrictamente por el ID de producto para no incluir productos relacionados
-    if (trayId && !rawUrl.includes(`/img/${trayId}/produtos/`)) continue;
-    if (!trayId) continue;
-
-    try {
-      const full = productImageUrl(new URL(cleanUrl(rawUrl), offer.source_url).href);
-      if (full) gallerySet.add(full);
-    } catch {}
-  }
-
-  // 5. OpenGraph og:image
-  const ogImg = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i);
-  if (ogImg) {
-    try {
-      const full = productImageUrl(new URL(ogImg[1], offer.source_url).href);
-      if (full) gallerySet.add(full);
-    } catch {}
-  }
-
-  const list = [...gallerySet];
-  const mainImage = list[0] ?? null;
-  const galleryImages = list.slice(0, 8);
-  return { mainImage, galleryImages };
-}
-
-export async function opportunityProductImages(
-  db: SupabaseClient,
-  offer: { supplier_id: string; external_id: string | null; variant_key: string | null; source_url: string }
-): Promise<{ mainImage: string | null; galleryImages: string[]; description?: string }> {
-  try {
-    const { data: supplier, error } = await db.from("suppliers").select("*").eq("id", offer.supplier_id).eq("is_active", true).single();
-    if (error || !supplier || !supplier.automation_authorized || !["total", "star-company", "atacado-usa", "atacado-connect"].includes(supplier.official_key)) {
-      return { mainImage: null, galleryImages: [] };
-    }
-    const url = supplierSourceUrl(offer.source_url, supplier);
-    const rules = await publicReadRules(url);
-    const slot = await db.rpc("reserve_supplier_source_slot_v1", { supplier_input: offer.supplier_id, delay_input: rules.delay });
-    if (slot.error || Number(slot.data) > 5000) return { mainImage: null, galleryImages: [] };
-    if (slot.data) await new Promise(resolve => setTimeout(resolve, Number(slot.data)));
-    const response = await fetchSupplierPage(url, "MYA-SupplierCheck/1.0");
-    if (!response.ok) return { mainImage: null, galleryImages: [] };
-    supplierSourceUrl(response.url, supplier);
-    const html = await readSupplierHtml(response);
-    const product = inspectSupplierProduct(html, response.url, supplier, offer.external_id ?? undefined);
-    if (!product || product.external_id !== offer.external_id || product.variant_key !== offer.variant_key) {
-      return { mainImage: null, galleryImages: [] };
-    }
-    const structured = primaryJsonLd(html, response.url, product.external_id);
-    const description = String(structured?.productID ?? structured?.sku ?? "") === product.external_id
-      && typeof structured?.description === "string"
-      ? structured.description.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 2000)
-      : undefined;
-    return { ...opportunityImagesFromPage(html, { ...offer, source_url: response.url }), description };
-  } catch {
-    return { mainImage: null, galleryImages: [] };
-  }
 }
 
 export function buildRichProductDescription(params: {
@@ -813,19 +654,17 @@ export async function importSupplierOpportunity(
 
   let warning: string | undefined;
   if (item.state === "imported") {
-    const extracted = await opportunityProductImages(db, offer);
-    const description = extracted.description || buildRichProductDescription({
+    const description = buildRichProductDescription({
       title: cleanWholesaleTitle(offer.title),
       brand: offer.brand,
       model: offer.model,
     });
     const saved = await db.from("products").update({
       description,
-      ...(extracted.mainImage ? { image_url: extracted.mainImage, image_urls: extracted.galleryImages } : {}),
       updated_at: new Date().toISOString(),
     }).eq("id", item.product_id).eq("is_active", false).select("id").maybeSingle();
     if (saved.error || !saved.data) warning = "El borrador quedó guardado. Completá la descripción y las fotos en el editor.";
-    else if (!extracted.mainImage) warning = "El borrador quedó guardado. Agregá una foto autorizada de la presentación exacta.";
+    else warning = "El borrador quedó guardado. Agregá una foto autorizada de la presentación exacta.";
   }
 
   const product = await db.from("products").select("id,slug,title,is_active").eq("id", item.product_id).single();

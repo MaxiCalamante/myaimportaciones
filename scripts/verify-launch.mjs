@@ -42,7 +42,7 @@ try {
     assert.deepEqual(errors, [], `Browser errors ${viewport.width}`);
     await page.close();
   }
-  for (const [path, status] of [["/api/search?q=producto", 200], ["/api/favorites/products?ids=invalid", 400], ["/api/cron/sync-supplier-stock", 503], ["/api/catalog/google-feed", 200], ["/sitemap.xml", 200], ["/robots.txt", 200]]) {
+  for (const [path, status] of [["/api/search?q=producto", 200], ["/api/favorites/products?ids=invalid", 400], ["/api/catalog/google-feed", 200], ["/sitemap.xml", 200], ["/robots.txt", 200]]) {
     const response = await fetch(`${base}${path}`);
     assert.equal(response.status, status, path);
     const body = await response.text();

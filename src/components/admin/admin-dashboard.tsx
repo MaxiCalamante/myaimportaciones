@@ -847,15 +847,14 @@ Logística / Despacho: +${calcShippingPercent}%
                   <span className="text-xs text-zinc-500 font-medium">Cotizaciones y costos según evidencia vigente</span>
                 </div>
                 <h2 className="mt-2 text-2xl font-black text-zinc-900 tracking-tight">
-                  Proveedores, rastreador y costos
+                  Proveedores y costos
                 </h2>
                 <p className="mt-1 text-sm text-zinc-600 max-w-3xl">
-                  Monitoreá en tiempo real los costos de compra en origen (Paraguay / USA), márgenes brutos,
+                  Revisá los costos registrados de compra en origen (Paraguay / USA), márgenes brutos,
                   condiciones para clientes mayoristas y enlaces directos a las plataformas oficiales de abastecimiento.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <a href="/admin/proveedores/rastreador" className="inline-flex min-h-11 items-center rounded-xl bg-sky-800 px-4 text-sm font-semibold text-white">Abrir proveedores y rastreador</a>
                 <button
                   type="button"
                   onClick={() => setActiveTab("pricing_engine")}

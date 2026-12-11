@@ -239,20 +239,17 @@ test('single opportunity uses the real preview, confirmation and processing RPCs
    grant execute on function admin_catalog_page(integer,integer,uuid[],text[]) to authenticated;
    revoke select on products from authenticated;
    grant select(id,title,slug,description,image_url,image_urls,brand,model,sku,category_id,retail_price,stock,fulfillment_mode,supplier_available,is_active,is_featured,has_variants,specifications,deleted_at,updated_at) on products to authenticated`);
+  // This fixture predates Edge and pg_cron. Apply just the offer trigger retirement
+  // to the original schema before testing both draft creation and manual linking.
+  const retirement=readFileSync('supabase/migrations/20261211220100_retire_supplier_dispatch.sql','utf8');
+  const trigger=retirement.match(/drop trigger if exists queue_verified_supplier_offer on public\.supplier_offers;/);
+  assert.ok(trigger);
+  await db.exec(trigger[0]);
   const supplier=(await db.query<{id:string;website:string}>("update suppliers set automation_authorized=true,query_mode='product_page' where official_key='total' returning id,website")).rows[0];
   const oid=await f.offer('Bosch Taladro QA 220V','base',supplier.id);
   const source=new URL('/producto/qa-220v',supplier.website).href;
   await db.query('update supplier_offers set source_url=$1 where id=$2',[source,oid]);
-  const image = new URL('/img/qa-220v.jpg',source).href;
-  const description = 'Taladro Bosch QA con cable de alimentación de 220 V para perforación.';
-  t.mock.method(globalThis,'fetch',async(url:string)=>{
-   if(url.endsWith('/robots.txt'))return new Response('User-agent: *');
-   assert.equal(url,source);
-   const product={'@type':'Product',productID:oid,name:'Bosch Taladro QA 220V',description,image};
-   const response=new Response(`<script type="application/ld+json">${JSON.stringify(product)}</script>`);
-   Object.defineProperty(response,'url',{value:source});
-   return response;
-  });
+  const requests = t.mock.method(globalThis, 'fetch', async () => { throw Error('Unexpected external request'); });
   // PostgREST-shaped transport backed by PostgreSQL, with real role grants and row transactions.
   const client={from(table:string){
    assert.match(table,/^[a-z_]+$/);const filters:string[]=[],args:unknown[]=[];let take:number|undefined,single=false,projection='*',changes:Record<string,unknown>|undefined;const orders:string[]=[];
@@ -289,7 +286,9 @@ test('single opportunity uses the real preview, confirmation and processing RPCs
   const privateRows=(await db.query<{data:Array<Record<string,unknown>>}>('select admin_catalog_page(0,1000,null,null) data')).rows[0].data;
   const saved=privateRows.find(p=>p.id===result.productId)!;
   const product=Object.fromEntries(['title','source_url','is_active','stock','description','image_url'].map(k=>[k,saved[k]]));
-  assert.deepEqual(product,{title:'Bosch Taladro QA 220V',source_url:source,is_active:false,stock:0,description,image_url:image});
+  assert.equal(requests.mock.callCount(),0);
+  assert.match(String(product.description), /Bosch/);
+  assert.deepEqual(product,{title:'Bosch Taladro QA 220V',source_url:source,is_active:false,stock:0,description:product.description,image_url:null});
   const linked=(await db.query('select product_id,verification from supplier_offers where id=$1',[oid])).rows[0];
   assert.deepEqual(linked,{product_id:result.productId,verification:'pending'});
   const repeated=await importSupplierOpportunity({offerId:oid,categoryId:category},{client});
@@ -300,7 +299,7 @@ test('single opportunity uses the real preview, confirmation and processing RPCs
   await db.exec('set role authenticated');
   await db.query('select link_supplier_offer_v1($1)',[{offerId:oid,productId:result.productId,variantId:null,method:'admin_review',confirmed:true,sourceTitle:product.title,productSnapshot:{title:product.title,brand:'Bosch',model:product.title},evidence:{}}]);
   assert.equal((await db.query<{verification:string}>('select verification from supplier_offers where id=$1',[oid])).rows[0].verification,'verified');
-  assert.equal((await db.query('select * from supplier_sync_queue')).rows.length,1);
+  assert.equal((await db.query('select * from supplier_sync_queue')).rows.length,0,'Verified manual links never enqueue a supplier query');
   assert.deepEqual((await db.query('select stock,is_active from products where id=$1',[result.productId])).rows[0],{stock:0,is_active:false});
   await db.exec('reset role');
   const generic=await f.offer('Bosch Cepillo QA888 220V');

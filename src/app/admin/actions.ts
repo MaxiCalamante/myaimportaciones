@@ -17,10 +17,6 @@ import { parseProductForm, productImageUrl, httpsUrl, validId, validateImageCont
 import { prepareProductImages, cleanupOrphanProductImages } from "@/lib/admin-media";
 import { checkAndAlertSuddenPriceChange, getPriceAlertThreshold } from "@/lib/price-alert";
 import {
-  type SupplierCheckResult,
-  type AutoHuntResult,
-} from "@/lib/supplier-sync";
-import {
   searchSupplierOpportunities,
   importSupplierOpportunity,
   type OpportunitySearchParams,
@@ -459,36 +455,6 @@ export async function toggleProductSupplierAvailabilityAction(productId: string,
   revalidatePath("/catalogo");
   revalidatePath("/admin/costos");
   return { success: true, supplierAvailable };
-}
-
-export async function checkSingleProductSupplierStockAction(productId: string): Promise<SupplierCheckResult> {
-  await getAdminClient();
-  throw new Error("La revisión por producto se gestiona en Proveedores, con identidad y disponibilidad verificadas.");
-}
-
-export async function triggerBatchSupplierSyncAction(limit: number = 30) {
-  await getAdminClient();
-  throw new Error("Usá el seguimiento de proveedores para ejecutar un lote coordinado.");
-}
-
-export async function autoHuntUnlinkedProductsAction(limit: number = 25): Promise<AutoHuntResult> {
-  await getAdminClient();
-  throw new Error("Revisá los candidatos en Productos y proveedores; no se activan productos automáticamente.");
-}
-
-export async function toggleAutoPauseWhenOutOfStockAction(enabled: boolean) {
-  await getAdminClient();
-  const db = createCommerceService();
-  const { data: current } = await db.from("supplier_tracking_settings").select("config").eq("id", true).maybeSingle();
-  const cfg = (current?.config ?? {}) as Record<string, unknown>;
-  const updatedConfig = { ...cfg, autoPauseWhenOutOfStock: enabled };
-  const { error } = await db.from("supplier_tracking_settings").update({
-    config: updatedConfig,
-    updated_at: new Date().toISOString(),
-  }).eq("id", true);
-  if (error) throw new Error(`No se pudo guardar la configuración: ${error.message}`);
-  revalidatePath("/admin");
-  return { success: true, autoPauseWhenOutOfStock: enabled };
 }
 
 export async function quickUpdateProductPriceAction(productId: string, retailPrice: number, wholesalePrice?: number) {

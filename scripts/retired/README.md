@@ -9,7 +9,7 @@ Las fuentes completas anteriores se conservan sin modificaciones como archivos `
 
 Los tres importadores conservan sus rutas originales, pero terminan con `LEGACY_PRICING_DISABLED` antes de cargar variables de entorno o clientes. El bloqueo también se aplica con `--dry-run`.
 
-El circuito operativo es el rastreador con evidencia vigente de la identidad exacta, un desglose de costos documentado, la revisión del motor decimal USD y la publicación revisada. Una oferta descubierta o un registro histórico no acredita su vigencia actual.
+El circuito operativo requiere control externo con evidencia vigente de la identidad exacta, un desglose de costos documentado, la revisión del motor decimal USD y la publicación revisada. Una oferta descubierta o un registro histórico no acredita su vigencia actual.
 
 ## Inventario de lectura
 

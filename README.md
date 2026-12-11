@@ -1,6 +1,6 @@
 # MYA Importaciones
 
-**E-commerce argentino de productos importados, con venta minorista, mayorista y gestión automatizada de proveedores.**
+**E-commerce argentino de productos importados, con venta minorista, mayorista y gestión manual de proveedores.**
 
 MYA Importaciones es una plataforma comercial desarrollada con Next.js, React, TypeScript y Supabase. Permite administrar un catálogo de productos importados, consultar precios y disponibilidad de proveedores, gestionar pedidos y ofrecer productos tanto a consumidores finales como a revendedores.
 
@@ -119,7 +119,6 @@ src/
 │   └── ui/
 │
 └── lib/
-    ├── supplier-tracker/
     ├── supabase/
     └── servicios comerciales
 
@@ -161,19 +160,9 @@ Los proveedores anteriores permanecen archivados para preservar el historial com
 
 No reactivar fuentes históricas sin autorización.
 
-### Sistema de rastreo
+### Control externo de proveedores
 
-MYA dispone de un sistema para:
-
-- Descubrir productos.
-- Registrar fichas de proveedores.
-- Verificar precios.
-- Registrar disponibilidad.
-- Detectar cambios.
-- Relacionar productos con diferentes proveedores.
-- Comparar oportunidades comerciales.
-- Conservar historial de observaciones.
-- Generar candidatos de importación.
+La verificación se realiza fuera de la tienda. Las diferencias comprobadas se corrigen en el admin. Se conservan las ofertas registradas, las simulaciones y el historial. Ver [retiro y despliegue](docs/suppliers/RETIRO-2026-12-11.md).
 
 El descubrimiento y la publicación son procesos diferentes.
 
@@ -183,7 +172,6 @@ La publicación debe cumplir las condiciones comerciales y de seguridad correspo
 
 ### Componentes relevantes
 
-- `src/lib/supplier-tracker/`
 - `src/lib/supplier-matching.ts`
 - `src/lib/supplier-crosslinks.ts`
 - `src/lib/supplier-opportunities.ts`
@@ -192,7 +180,6 @@ La publicación debe cumplir las condiciones comerciales y de seguridad correspo
 ### Administración
 
 - `/admin/proveedores`
-- `/admin/proveedores/rastreador`
 - `/admin/proveedores/inteligencia`
 - `/admin/oportunidades`
 
@@ -365,7 +352,6 @@ El panel requiere una sesión autorizada con rol administrador.
 | `/admin/precios` | Precios y referencias |
 | `/admin/mayoristas` | Canal mayorista |
 | `/admin/proveedores` | Proveedores |
-| `/admin/proveedores/rastreador` | Seguimiento de proveedores |
 | `/admin/proveedores/inteligencia` | Comparación y abastecimiento |
 | `/admin/oportunidades` | Oportunidades comerciales |
 | `/admin/carrusel` | Carrusel del inicio |
@@ -575,20 +561,10 @@ npm run build
 npm run start
 ```
 
-### Herramienta manual de proveedores
-
-```bash
-npm run suppliers:local
-```
-
-Esta última herramienta requiere configuración y autorización apropiadas.
-
-No debe ejecutarse como un servicio permanente.
-
 ### Pruebas especiales
 
 ```bash
-npm run test:suppliers:browser
+node scripts/verify-offline-catalog.mjs
 ```
 
 ```bash
@@ -660,12 +636,11 @@ El proyecto utiliza procesos alojados en Supabase y Vercel.
 `vercel.json` define recorridos programados para:
 
 - Correos.
-- Sincronización de stock de proveedores.
 - Precios mayoristas.
 
 ### Supabase
 
-Existen funciones y trabajos asociados al seguimiento de proveedores.
+El retiro de las cinco programaciones y del despacho Edge está preparado en dos migraciones. Verificar la aplicación por separado.
 
 La programación efectiva debe verificarse en producción.
 
@@ -677,7 +652,6 @@ La PC del dueño no debe utilizarse como servidor permanente.
 
 No instalar tareas automáticas de Windows, servicios o procesos persistentes sin autorización.
 
-La herramienta local de proveedores está diseñada para ejecutarse manualmente.
 
 ---
 
@@ -800,11 +774,11 @@ MYA busca avanzar hacia una operación comercial cada vez más automatizada.
 
 ### Proveedores
 
-- Descubrimiento amplio.
+- Control externo de referencias.
 - Verificación confiable.
 - Comparación multiproveedor.
 - Clasificación de oportunidades relevantes.
-- Menor intervención manual.
+- Correcciones manuales auditables.
 
 ### Rentabilidad
 

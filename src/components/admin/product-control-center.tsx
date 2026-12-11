@@ -41,7 +41,6 @@ import {
   Zap,
 
 } from "lucide-react";
-import { SupplierCatalogSync } from "@/components/admin/supplier-catalog-sync";
 import { buildMercadoLibreSearchUrl } from "@/lib/mercadolibre-url";
 import { ProductAuditModal } from "./product-audit-modal";
 import { formatCurrency, formatDate } from "@/lib/format";
@@ -655,15 +654,11 @@ export function ProductControlCenter({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-black text-zinc-950 tracking-tight">
-                  Seguimiento y abastecimiento mayorista
+                  Abastecimiento mayorista
                 </h3>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-800">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                  Seguimiento alojado
-                </span>
               </div>
               <p className="text-xs text-zinc-500 mt-0.5 leading-relaxed">
-                Procesá un lote de la cola y revisá las fuentes, incidencias y propuestas en Proveedores.
+                Verificá las diferencias fuera de la tienda y corregí cada ficha desde el editor.
               </p>
             </div>
           </div>
@@ -738,10 +733,8 @@ export function ProductControlCenter({
         </div>
 
         {/* Main Hero Actions: 2 balanced, responsive command cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-          <SupplierCatalogSync />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
 
-          {/* Card 2: Cazador de Proveedores (Auto-Hunter) */}
           <div className="flex flex-col justify-between rounded-xl border border-emerald-200/80 bg-white p-3.5 shadow-2xs hover:border-emerald-300 transition-all">
             <div className="flex items-start justify-between gap-3 mb-3">
               <div>
@@ -754,7 +747,7 @@ export function ProductControlCenter({
                   </span>
                 </div>
                 <h4 className="text-sm font-extrabold text-zinc-900 mt-0.5">
-                  Cazador de Proveedores
+                  Vínculos de proveedores
                 </h4>
                 <p className="text-xs text-zinc-500 mt-0.5">
                   Revisá coincidencias y variantes de las ofertas registradas antes de vincularlas.
@@ -1632,7 +1625,7 @@ export function ProductControlCenter({
                                       )}
                                     </button>
 
-                                    <Link href="/admin/proveedores/inteligencia" className="inline-flex min-h-8 items-center rounded bg-zinc-100 px-2 text-[10px] font-bold text-zinc-700" title="Revisar seguimiento de proveedores">Seguimiento</Link>
+                                    <Link href="/admin/proveedores/inteligencia" className="inline-flex min-h-8 items-center rounded bg-zinc-100 px-2 text-[10px] font-bold text-zinc-700" title="Revisar datos guardados">Vínculos</Link>
                                   </div>
                                 ) : (
                                   <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-indigo-800 border border-indigo-200">

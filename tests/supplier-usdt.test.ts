@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { acquisitionFxFresh, parseUsdtQuote, projectFxPrice, refreshSupplierUsdtQuote } from "../src/lib/supplier-usdt";
+import { acquisitionFxFresh, parseUsdtQuote, refreshSupplierUsdtQuote } from "../src/lib/supplier-usdt";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const now = Date.parse("2026-10-29T18:00:00Z");
@@ -12,15 +12,6 @@ test("USDT uses the buy side with fees, validates independent spot evidence and 
   assert.throws(() => parseUsdtQuote(feed, { ...spot, askPrice: "1400" }, now));
   assert.throws(() => parseUsdtQuote(feed, { ...spot, symbol: "BTCARS" }, now));
   assert.equal(acquisitionFxFresh({ acquisitionArsPerUsd: 1654.34, acquisitionFxMode: "usdt", usdtQuotedAt: "2026-10-28T17:59:59Z" }, now), false);
-});
-
-test("fixed FX base preserves registered margins without changing the carrier's ARS costs or compounding rounding", () => {
-  const base = { product_id: "p", origin_usd: 30, base_fx: 1660, base_landed: 59400, base_retail: 84900, base_wholesale: 72200, last_retail: 84900, last_wholesale: 72200 };
-  const first = projectFxPrice(base, 1700);
-  assert.equal(first.landedArs, 60600); // Historical carrier cost remains 9600, rather than being dollarized again.
-  assert.equal(first.retail, 86700);
-  assert.deepEqual(projectFxPrice({ ...base, last_retail: first.retail }, 1660), { landedArs: 59400, retail: 84900, wholesale: 72200 });
-  assert.throws(() => projectFxPrice({ ...base, base_landed: 100 }, 1700));
 });
 
 test("a failed quote never writes or refreshes the timestamp of historical evidence", async () => {

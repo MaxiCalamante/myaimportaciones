@@ -1,5 +1,5 @@
 import test from'node:test';import assert from'node:assert/strict';
-import{matchTargets,matchSupplierProduct,discoveryPlan,validGtin,supplierLinkCounts,type MatchProduct}from'../src/lib/supplier-matching';
+import{matchTargets,matchSupplierProduct,supplierLinkCounts,type MatchProduct}from'../src/lib/supplier-matching';
 const base:MatchProduct={id:'a',title:'Medicube Collagen Jelly Cream 50 ml',brand:'Medicube',model:'Collagen Jelly Cream 50 ml'};
 test('varios proveedores exige la misma variante, no combinar tamaños diferentes',()=>{
  const offers=[{product_id:'p',variant_id:'50ml',supplier_id:'s1',verification:'verified'},{product_id:'p',variant_id:'100ml',supplier_id:'s2',verification:'verified'}];
@@ -43,12 +43,6 @@ test('variantes y condición sellada no se adivinan',()=>{
  assert.notEqual(matchSupplierProduct({title:'iPhone 16 128GB Black',supplierKey:'atacado-connect'},phone).status,'exact');
  assert.equal(matchSupplierProduct({title:'iPhone 16 128GB Black nuevo sellado',supplierKey:'atacado-connect'},phone).status,'exact');
 });
-test('plan cubre todos los productos por proveedor sin depender de portada',()=>{
- const products=[base,{...base,id:'b'}, {id:'t',title:'Total THT123456',brand:'Total',model:'THT123456'}];const jobs=discoveryPlan(products,[{id:'s',official_key:'star-company'},{id:'t',official_key:'total'}]);
- for(const supplier of['s','t'])assert.deepEqual([...new Set(jobs.filter(j=>j.supplier_id===supplier).flatMap(j=>j.product_ids))].sort(),['a','b','t']);
- assert.equal(validGtin('8800256112227'),true);assert.equal(validGtin('8800256112228'),false);
-});
-
 test('red móvil distingue 4G, 5G y especificación ausente incluso con el mismo código',()=>{
  const target=matchTargets([{id:'a16',title:'Samsung Galaxy A16 4G 128GB Blue SM-A165F',brand:'Samsung',model:'SM-A165F'}],[]);
  for(const title of ['Samsung Galaxy A16 5G 128GB Blue SM-A165F','Samsung Galaxy A16 128GB Blue SM-A165F'])assert.notEqual(matchSupplierProduct({title},target).status,'exact');
