@@ -62,6 +62,7 @@ test("card keeps channel pricing, verified currency equivalent and real promotio
   assert.doesNotMatch(retail, /<del\b|% OFF/);
   const wholesale = renderCard({ hasVariants: true, minPrice: 90000, maxPrice: 180000 }, "wholesale");
   assert.match(wholesale, /\$\s*110\.000/);
-  assert.match(wholesale, /Por unidad · combinable/);
+  assert.match(wholesale, /Precio por unidad/);
+  assert.doesNotMatch(wholesale, /Mínimo|1 u\. combinable|Ahorro/);
   assert.doesNotMatch(wholesale, /Desde|USD/);
 });

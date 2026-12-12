@@ -4,7 +4,6 @@ import { MAX_ORDER_QUANTITY, WHOLESALE_ENABLED, isVerifiedStock, purchasableQuan
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import { WHOLESALE_MINIMUM_LABEL } from "@/lib/wholesale-policy";
 import {
   Heart,
   MessageCircle,
@@ -17,7 +16,7 @@ import {
   ShieldCheck,
   AlertCircle,
 } from "lucide-react";
-import { formatCurrency, formatPaymentMethod } from "@/lib/format";
+import { formatPaymentMethod } from "@/lib/format";
 import { copyToClipboard } from "@/lib/clipboard";
 import { ElectronicsPrice } from "./electronics-price";
 import { useCommerce } from "@/components/commerce/commerce-provider";
@@ -36,10 +35,12 @@ export function ProductDetailInteractive({
   onVariantChange,
   initialVariantId,
   initialChannel,
+  wholesaleEligible,
 }: {
   product: Product;
   onVariantChange?: (variant: ProductVariant | null) => void;
   initialVariantId?: string;
+  wholesaleEligible: boolean;
   initialChannel?: ProductChannel;
 }) {
   const {
@@ -51,7 +52,7 @@ export function ProductDetailInteractive({
     openWhatsApp,
   } = useCommerce();
   const [quantity, setQuantity] = useState(1);
-  const isWholesaleAvailable = Boolean(
+  const isWholesaleAvailable = wholesaleEligible && Boolean(
     product.wholesaleOnly ||
     (product.wholesalePrice !== null && product.wholesalePrice !== undefined && product.wholesalePrice > 0) ||
     (product.wholesaleOffer !== undefined && product.wholesaleOffer !== null && product.wholesaleOffer.status !== "unavailable")
@@ -135,12 +136,7 @@ export function ProductDetailInteractive({
     return isProductImmediateStock(product);
   }, [matchedVariant, product]);
 
-  const discount = useMemo(() => {
-    if (product.retailPrice <= 0 || wholesale.price===null) return 0;
-    return Math.round(
-      ((product.retailPrice - wholesale.price) / product.retailPrice) * 100
-    );
-  }, [product,wholesale.price]);
+
 
   const getCtaState = () => {
     const identity=matchedVariant??product;
@@ -193,10 +189,11 @@ export function ProductDetailInteractive({
   return (
     <div className="min-w-0 space-y-4 sm:space-y-6">
       {/* Channel Switcher */}
-      {WHOLESALE_ENABLED && isWholesaleAvailable && <div className="flex rounded-xl bg-zinc-100 p-1 border border-zinc-200">
+      {WHOLESALE_ENABLED && isWholesaleAvailable && <div className="channel-choice flex rounded-xl bg-zinc-100 p-1 border border-zinc-200" role="group" aria-label="Tipo de compra">
         <button
           type="button"
           disabled={product.wholesaleOnly}
+          aria-pressed={channel === "retail"}
           onClick={() => { setChannel("retail"); setQuantity(1); }}
           className={`flex-1 rounded-lg py-2 text-xs sm:text-sm font-semibold transition cursor-pointer ${
             channel === "retail"
@@ -208,6 +205,7 @@ export function ProductDetailInteractive({
         </button>
         <button
           type="button"
+          aria-pressed={channel === "wholesale"}
           onClick={() => { setChannel("wholesale"); setQuantity(1); }}
           className={`flex-1 rounded-lg py-2 text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center justify-center gap-1.5 ${
             channel === "wholesale"
@@ -216,11 +214,7 @@ export function ProductDetailInteractive({
           }`}
         >
           Compra Mayorista
-          {discount > 0 && (
-            <span className="rounded-full bg-red-600 px-1.5 py-0.2 text-[10px] text-white font-bold">
-              -{discount}%
-            </span>
-          )}
+
         </button>
       </div>
 
@@ -229,12 +223,12 @@ export function ProductDetailInteractive({
       <div data-product-purchase className="space-y-5 rounded-3xl border border-zinc-200/80 bg-white p-5 sm:p-7">
         <div className="min-w-0">
           <p className="text-xs font-medium text-zinc-500">{channel === "wholesale" ? "Precio mayorista por unidad" : "Precio por unidad"}</p>
-          {(channel==='wholesale'?isWholesaleDisplayVerified(product,matchedVariant,quantity):(matchedVariant??product).priceVerified)===false&&<p className="mt-1 text-xs text-amber-800">Precio de referencia. Confirmamos cotización y costos antes de habilitar la compra.</p>}
+          {(channel==='wholesale'?isWholesaleDisplayVerified(product,matchedVariant,quantity):(matchedVariant??product).priceVerified)===false&&<p className="mt-1 text-xs text-amber-800">Precio de referencia. Consultanos el importe vigente antes de comprar.</p>}
           <p className="mt-1 break-words text-[clamp(1.75rem,7vw,2.5rem)] font-bold leading-tight tracking-tight tabular-nums text-zinc-950">
             {hasPriceRange && <span className="mr-2 text-sm font-medium text-zinc-500">Desde</span>}{<ProductPrice product={product} channel={channel} variant={matchedVariant} ars={price} context/>}
           </p>
           {channel === "retail" && price!==null && price > 0 && (
-            <p className="mt-2 text-xs leading-5 text-zinc-600">Beneficio por transferencia y opciones de pago a confirmar antes de comprar.</p>
+            <p className="mt-2 text-xs leading-5 text-zinc-600">Revisá las formas de pago y el total en el resumen de compra.</p>
           )}
           {channel === "retail" && <ElectronicsPrice product={{ ...product, retailPrice: price??product.retailPrice }} detail />}
           {product.priceWarning && (
@@ -253,7 +247,7 @@ export function ProductDetailInteractive({
               </span>
             )}
           </div>
-          {channel === "wholesale" && <p className="mt-2 text-xs text-zinc-500">Desde una unidad por producto, combinable con otros rubros. El mínimo se aplica al pedido completo.</p>}
+          {channel === "wholesale" && <p className="mt-2 text-xs text-zinc-500">Consultá el mínimo vigente en el catálogo mayorista.</p>}
         </div>
 
         {/* Dimension & Options Selector */}
@@ -357,23 +351,12 @@ export function ProductDetailInteractive({
           <p className="min-w-0 break-words"><span className="font-medium text-zinc-900">{matchedVariant.title}</span>{matchedVariant.sku && <span className="mt-1 block text-[11px] text-zinc-500">Código: {matchedVariant.sku}</span>}</p>
         </div>}
 
-        {/* Wholesale Reseller Profit Demonstration */}
-        {channel === "wholesale" && price!==null && product.retailPrice > price && (
-          <div className="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs space-y-1.5">
-            <div className="flex items-center justify-between font-bold text-amber-950">
-              <span>Precio minorista actual en MYA:</span>
-              <span className="font-black text-sm">{formatCurrency(product.retailPrice)}</span>
-            </div>
-            <div className="flex items-center justify-between text-emerald-800 font-extrabold text-[11px] pt-1 border-t border-amber-200/60">
-              <span>Diferencia bruta antes de gastos:</span>
-              <span className="bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded-md">
-                +{formatCurrency(product.retailPrice - (price??0))} / un.
-              </span>
-            </div>
-          </div>
-        )}
-
-        {channel==='wholesale'&&<div className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs leading-6 text-sky-950"><p>{wholesale.offer?.reason||(pending?'El precio de esta presentación necesita confirmación antes del pago.':'Precio mayorista confirmado por unidad.')}</p><p>Podés combinar productos de distintos rubros para alcanzar el mínimo del pedido.</p></div>}
+        {channel === "wholesale" && <p className="rounded-xl bg-sky-50 p-3 text-sm leading-6 text-sky-950">
+          {wholesale.offer?.status === "unavailable" ? "Esta opción no está disponible por mayor."
+            : pending || !isWholesaleDisplayVerified(product, matchedVariant, quantity)
+              ? "Confirmá el precio de esta presentación antes de pagar."
+              : "Precio mayorista por unidad. Revisá las condiciones de tu pedido en el carrito."}
+        </p>}
         <div ref={mainCtaRef} data-product-actions className="space-y-3 border-t border-zinc-100 pt-4">
           <div className="flex min-w-0 items-center justify-between gap-3 pb-1">
             <span className="text-sm font-medium text-zinc-800">Cantidad</span>
@@ -410,7 +393,7 @@ export function ProductDetailInteractive({
       <div className="divide-y divide-zinc-200 border-y border-zinc-200">
         {channel === "retail" && isWholesaleAvailable && <details className="group" aria-label="Consulta mayorista del producto">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-zinc-900">Compra mayorista para tu comercio<ChevronDown className="size-4 shrink-0 text-zinc-400 transition group-open:rotate-180"/></summary>
-          <div className="pb-5 text-sm text-zinc-600"><p className="leading-6">Mínimo: {WHOLESALE_MINIMUM_LABEL}. Podés combinar productos de distintos rubros. El precio mayorista confirmado y la disponibilidad se muestran al elegir ese canal.</p>
+          <div className="pb-5 text-sm text-zinc-600"><p className="leading-6">Consultá el mínimo vigente en la sección mayorista. El precio mayorista confirmado y la disponibilidad se muestran al elegir ese canal.</p>
 <button type="button" className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-sky-800 underline underline-offset-4" onClick={() => {setChannel('wholesale');setQuantity(1);}}>Ver precio mayorista de esta presentación</button>
           <Link href="/mayorista" className="mt-1 block w-fit py-2 text-xs text-zinc-600 underline underline-offset-4">Ver condiciones de venta mayorista</Link></div>
         </details>}

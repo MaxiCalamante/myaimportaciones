@@ -13,7 +13,7 @@ const entries:[string,string,string,string,string,string[]][]=[
 ];
 export const WHOLESALE_CATEGORIES:WholesaleCategory[]=entries.map(([slug,categorySlug,name,title,audience,brands])=>({
  slug,categorySlug,name,title,audience,brands,...(slug==='medicube'?{brand:'Medicube'}:{}),
- description:`${name} por mayor para revender. Desde 5 productos o $100.000 combinables. Catálogo público con presentaciones exactas, precios confirmados y pedidos combinables. Envíos a toda Argentina.`,
+ description:`${name} por mayor para revender. Catálogo público con presentaciones exactas, precios confirmados y pedidos combinables. Envíos a toda Argentina.`,
  introduction:`Explorá ${name.toLocaleLowerCase('es')} para tu negocio. Compará marcas y presentaciones, revisá los precios confirmados y combiná productos en un mismo pedido. Cada importe o disponibilidad pendiente se identifica antes de habilitar un pago.`,
  buyingGuide:categorySlug==='herramientas-equipamiento'?[
   {title:'Compará el código exacto',text:'Revisá modelo, voltaje, potencia, torque o medidas según la herramienta. Un código de fabricante parecido puede identificar otro equipo. La ficha informa las especificaciones disponibles sin reemplazar la verificación del producto exacto.'},

@@ -35,7 +35,7 @@ export function ProductGallery({ title, image, images = [] }: { title: string; i
         type="button"
         onClick={() => { dialog.current?.showModal(); setEnlarged(true); }}
         aria-label={`Ampliar foto de ${title}`}
-        className="group relative block aspect-square w-full cursor-zoom-in overflow-hidden rounded-2xl border border-zinc-200/70 bg-white p-6 hover:border-zinc-300 focus-visible:outline-2 focus-visible:outline-sky-600"
+        className="group relative block aspect-[5/4] sm:aspect-square w-full cursor-zoom-in overflow-hidden rounded-2xl border border-zinc-200/70 bg-white p-6 hover:border-zinc-300 focus-visible:outline-2 focus-visible:outline-sky-600"
       >
         <Image
           src={src}
@@ -55,7 +55,7 @@ export function ProductGallery({ title, image, images = [] }: { title: string; i
           <span>Ampliar foto</span>
         </span>
         {choices.length > 1 && (
-          <span className="absolute bottom-3.5 left-3.5 inline-flex items-center gap-1 rounded-full bg-black/50 backdrop-blur-md px-2.5 py-1 text-[11px] font-bold text-white shadow-xs sm:hidden">
+          <span className="absolute bottom-3.5 left-3.5 inline-flex items-center gap-1 rounded-full bg-slate-900/80 backdrop-blur-md px-2.5 py-1 text-[11px] font-bold text-white shadow-xs sm:hidden">
             <span>{choices.indexOf(selected) >= 0 ? choices.indexOf(selected) + 1 : 1}</span>
             <span className="opacity-60">/</span>
             <span>{choices.length}</span>

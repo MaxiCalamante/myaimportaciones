@@ -1,15 +1,27 @@
-import { WholesalePromo } from "@/components/wholesale/wholesale-landing";
+import Image from "next/image";
+import Link from "next/link";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Drill,
+  Flower2,
+  Laptop,
+  PackageCheck,
+  ShoppingBag,
+  SprayCan,
+  Truck,
+  Droplets,
+} from "lucide-react";
+import { defaultCarouselSlides } from "@/lib/carousel";
 import type { Metadata } from "next";
 import { getPublicCarousel } from "@/lib/carousel-data";
 import { EmptyCatalog } from "@/components/commerce/empty-catalog";
 import { redirect } from "next/navigation";
 import {
-  CategoryStrip,
   ProductSection,
-  RetailHighlights,
   StoreHero,
 } from "@/components/commerce/storefront-sections";
-import { TrustGuaranteeBadges } from "@/components/commerce/trust-guarantee-badges";
+
 import { getStorefrontData, getPublicFacetProducts } from "@/lib/storefront";
 import { deriveCatalogFacets } from "@/lib/catalog-facets";
 import { StoreSeoFaq } from "@/components/commerce/store-seo-faq";
@@ -40,7 +52,7 @@ export default async function Home({
   try {
     navigationCategories = deriveCatalogFacets(
       categories,
-      await getPublicFacetProducts()
+      await getPublicFacetProducts(),
     ).categories;
   } catch {
     /* Keep navigation usable if its optional counts cannot be loaded. */
@@ -48,170 +60,181 @@ export default async function Home({
 
   const retailProducts = products.filter((product) => !product.wholesaleOnly);
 
-  // 1. Featured products / Destacados
-  const featuredProducts = [
-    ...retailProducts.filter((product) => product.featured),
-    ...retailProducts.filter((product) => !product.featured),
-  ].slice(0, 4);
-
-  const featuredIds = new Set(featuredProducts.map((product) => product.id));
-
-  // 2. Three core rubros products
-  const categoryById = new Map(categories.map((c) => [c.id, c]));
-
-  const getRootSlug = (catId: string): string => {
-    let cat = categoryById.get(catId);
-    while (cat?.parentId) {
-      const parent = categoryById.get(cat.parentId);
-      if (!parent) break;
-      cat = parent;
-    }
-    return cat ? cat.slug.toLowerCase() : "";
-  };
-
-  const isBeauty = (catId: string) => {
-    const s = getRootSlug(catId);
-    return (
-      s.includes("cosmetica") ||
-      s.includes("coreana") ||
-      s.includes("capilar") ||
-      s.includes("cabello") ||
-      s.includes("perfume")
+  const roots = navigationCategories.filter((c) => !c.parentId);
+  const priority = [
+    "cosmetica-coreana",
+    "perfumeria",
+    "herramientas-equipamiento",
+    "electronica",
+    "cuidado-capilar",
+  ];
+  const lines = [...roots]
+    .sort((a, b) => {
+      const rank = (slug: string) =>
+        priority.includes(slug) ? priority.indexOf(slug) : priority.length;
+      return rank(a.slug) - rank(b.slug);
+    })
+    .map((root) => {
+      const Icon = /herramient|ferreter/.test(root.slug)
+        ? Drill
+        : /tecnolog|electro/.test(root.slug)
+          ? Laptop
+          : /perfum/.test(root.slug)
+            ? SprayCan
+            : /capilar/.test(root.slug)
+              ? Droplets
+              : Flower2;
+      return { ...root, Icon };
+    });
+  const ordered = [...retailProducts].sort(
+    (a, b) => Number(b.featured) - Number(a.featured),
+  );
+  const representatives = roots.flatMap((root) => {
+    const children = categories
+      .filter((c) => c.parentId === root.id)
+      .map((c) => c.id);
+    const item = ordered.find(
+      (p) => p.categoryId === root.id || children.includes(p.categoryId),
     );
-  };
-
-  const isTech = (catId: string) => {
-    const s = getRootSlug(catId);
-    return s.includes("electronica") || s.includes("smartphone");
-  };
-
-  const isTools = (catId: string) => {
-    const s = getRootSlug(catId);
-    return s.includes("herramienta") || s.includes("equipamiento");
-  };
-
-  const beautyProducts = retailProducts
-    .filter((p) => isBeauty(p.categoryId))
-    .slice(0, 4);
-
-  const techProducts = retailProducts
-    .filter((p) => isTech(p.categoryId))
-    .slice(0, 4);
-
-  const toolProducts = retailProducts
-    .filter((p) => isTools(p.categoryId))
-    .slice(0, 4);
-
-  // 3. Discovery / Más para descubrir
-  const shownIds = new Set([
-    ...featuredIds,
-    ...beautyProducts.map((p) => p.id),
-    ...techProducts.map((p) => p.id),
-    ...toolProducts.map((p) => p.id),
-  ]);
-
-  const remaining = retailProducts.filter((product) => !shownIds.has(product.id));
-
-  const discoveryProducts = [
-    ...remaining.filter(
-      (product) => product.tags.includes("oferta") || product.tags.includes("pack")
-    ),
-    ...remaining.filter(
-      (product) => !product.tags.includes("oferta") && !product.tags.includes("pack")
-    ),
-  ].slice(0, 4);
+    return item ? [item] : [];
+  });
+  const selection = [...new Set([...representatives, ...ordered])].slice(0, 8);
+  const campaigns = slides.filter(
+    (slide) =>
+      !defaultCarouselSlides.some(
+        (d) => d.image === slide.image && d.title === slide.title,
+      ),
+  );
 
   return (
     <>
-      {/* ── 1. Hero Principal ── */}
-      {slides.length > 0 ? (
-        <StoreHero slides={slides} />
-      ) : (
-        <header className="mx-auto max-w-7xl px-4 pt-10 text-center sm:px-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-sky-700">
-            MyA importaciones · Tandil
-          </p>
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-zinc-950 sm:text-5xl">
-            Encontrá lo que estás buscando
-          </h1>
-          <p className="mt-3 text-sm text-zinc-600">
-            Belleza, tecnología y herramientas importadas con atención de Máximo y Agustina.
-          </p>
-        </header>
-      )}
+      <div className="mya-container">
+        <section className="cover" aria-labelledby="cover-title">
+          <div className="cover-copy">
+            <p className="kicker">MYA Importaciones</p>
+            <h1 id="cover-title">
+              Elegidos <em>para vos.</em>
+            </h1>
+            <p>
+              De tu rutina de belleza a tu taller. Encontrá cosmética, perfumes,
+              herramientas y tecnología en un solo lugar.
+            </p>
+            <div className="cover-actions">
+              <Link className="shop-action" href="/catalogo">
+                Comprar <ArrowRight />
+              </Link>
+              <Link className="shop-action outline-action" href="/mayorista">
+                Comprar por mayor
+              </Link>
+            </div>
+          </div>
+          <div className="still" aria-hidden>
+            <span className="sun" />
+            {["centella", "exosome", "gel"].map((name) => (
+              <div className={name} key={name}>
+                <Image
+                  fill
+                  src={"/colecciones/" + name + ".webp"}
+                  alt=""
+                  sizes="(max-width: 700px) 36vw, 260px"
+                  loading="eager"
+                  unoptimized
+                />
+              </div>
+            ))}
+          </div>
+        </section>
 
-      {/* ── 2. Beneficios comerciales ── */}
-      {retailProducts.length > 0 && <RetailHighlights />}
-
-      {/* ── 3. Explorar por los 3 Grandes Rubros ── */}
-      {retailProducts.length > 0 && (
-        <CategoryStrip categories={navigationCategories} />
-      )}
-
-      {/* ── Empty catalog state (if DB unreachable or empty) ── */}
-      {(error || !retailProducts.length) && <EmptyCatalog error={error} />}
-
-      {/* ── 4. Novedades y Productos Destacados ── */}
-      {retailProducts.length > 0 && (
+        {lines.length > 0 && (
+          <nav className="departments" aria-label="Explorá por categoría">
+            {lines.slice(0, 5).map(({ id, slug, name, Icon }) => (
+              <Link
+                key={id}
+                prefetch={false}
+                href={"/catalogo?category=" + encodeURIComponent(slug)}
+              >
+                <Icon aria-hidden />
+                <span>
+                  {slug === "herramientas-equipamiento" ? "Herramientas" : name}
+                </span>
+                <ArrowUpRight aria-hidden />
+              </Link>
+            ))}
+            <Link href="/catalogo">
+              <ShoppingBag aria-hidden />
+              <span>Ver todo</span>
+              <ArrowUpRight aria-hidden />
+            </Link>
+          </nav>
+        )}
+        {(error || !retailProducts.length) && <EmptyCatalog error={error} />}
+      </div>
+      <div id="ofertas">
         <ProductSection
-          eyebrow="Selección de temporada"
           id="catalogo"
-          products={featuredProducts}
-          title="Productos destacados"
+          eyebrow="Selección MYA"
+          title="Para descubrir"
+          products={selection}
         />
-      )}
-
-      {/* ── 5. Universo Belleza y Cuidado (K-Beauty, Capilar, Perfumes) ── */}
-      {beautyProducts.length > 0 && (
-        <ProductSection
-          eyebrow="Cosmética coreana, capilar y fragancias"
-          id="belleza"
-          products={beautyProducts}
-          title="Belleza y Cuidado"
-          href="/catalogo?category=cosmetica-coreana"
-        />
-      )}
-
-      {/* ── 6. Tecnología y Electrónica ── */}
-      {techProducts.length > 0 && (
-        <ProductSection
-          eyebrow="Smartphones, audio y accesorios"
-          id="tecnologia"
-          products={techProducts}
-          title="Tecnología y Electrónica"
-          href="/catalogo?category=electronica"
-        />
-      )}
-
-      {/* ── 7. Herramientas y Equipamiento (Total Tools & Wadfow) ── */}
-      {toolProducts.length > 0 && (
-        <ProductSection
-          eyebrow="Líneas profesionales e industriales"
-          id="herramientas"
-          products={toolProducts}
-          title="Herramientas y Equipamiento"
-          href="/catalogo?category=herramientas-equipamiento"
-        />
-      )}
-
-      {/* ── 8. Más para descubrir ── */}
-      {discoveryProducts.length > 0 && (
-        <ProductSection
-          eyebrow="Explorá la tienda"
-          id="ofertas"
-          products={discoveryProducts}
-          title="Más para descubrir"
-        />
-      )}
-
-      {/* ── 9. Venta Mayorista B2B ── */}
-      <WholesalePromo />
-
-      {/* ── 10. Confianza y Garantía ── */}
-      <TrustGuaranteeBadges variant="full" />
-
-      {/* ── 11. FAQ y SEO Storefront ── */}
-      <StoreSeoFaq />
+      </div>
+      <div className="mya-container">
+        <section className="trade-banner">
+          <Image
+            src="/colecciones/taller.webp"
+            alt="Herramientas TOTAL en un banco de trabajo"
+            width={540}
+            height={420}
+          />
+          <div>
+            <p className="kicker">MYA Mayorista</p>
+            <h2>Abastecé tu negocio</h2>
+            <p>
+              ¿Tenés una ferretería o revendés productos de belleza? Armá tu
+              selección y revisá las condiciones de compra por mayor.
+            </p>
+            <Link className="shop-action" href="/mayorista">
+              Comprar por mayor <ArrowRight />
+            </Link>
+          </div>
+        </section>
+        <ol className="service-steps">
+          <li>
+            <ShoppingBag />
+            <div>
+              <strong>Elegí la presentación</strong>
+              <p>Revisá el modelo, el tamaño y el precio en la ficha.</p>
+            </div>
+          </li>
+          <li>
+            <PackageCheck />
+            <div>
+              <strong>Chequeá la disponibilidad</strong>
+              <p>
+                Si una opción requiere confirmación, consultanos antes de pagar.
+              </p>
+            </div>
+          </li>
+          <li>
+            <Truck />
+            <div>
+              <strong>Calculá la entrega</strong>
+              <p>
+                Ingresá tu código postal en la compra para consultar el envío.
+              </p>
+            </div>
+          </li>
+        </ol>
+      </div>
+      {campaigns.length > 0 && <StoreHero slides={campaigns} />}
+      <StoreSeoFaq
+        brands={[
+          ...new Set(
+            selection
+              .map((p) => p.brand)
+              .filter((name): name is string => Boolean(name)),
+          ),
+        ]}
+      />
     </>
   );
 }

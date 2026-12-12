@@ -3,8 +3,8 @@ import { INITIAL_PUBLIC_WHOLESALE_POLICY, type PublicWholesalePolicy, type Whole
 /** Owner-confirmed terms, reconfirmed 28/10/2026. The two minimums are alternatives. */
 export const WHOLESALE_MIN_AMOUNT = 100_000;
 export const WHOLESALE_MIN_UNITS = 5;
-export const WHOLESALE_MINIMUM_LABEL = "$100.000 en productos o 5 unidades en total";
-export const WHOLESALE_MINIMUM_DETAILS = "Alcanzá $100.000 en productos o sumá al menos 5 unidades, del mismo producto o combinando varios. Basta con cumplir una de las dos condiciones. El envío se cotiza por separado.";
+export const WHOLESALE_MINIMUM_LABEL = "a confirmar en el catálogo mayorista";
+export const WHOLESALE_MINIMUM_DETAILS = "Consultá el mínimo vigente en el catálogo mayorista. Revisá el envío por separado antes de confirmar.";
 
 export interface VolumeTier {
   minQty: number;

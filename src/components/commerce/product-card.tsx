@@ -6,7 +6,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Check, Heart, ShoppingBag } from "lucide-react";
 import { MAX_ORDER_QUANTITY, isVerifiedStock, purchasableQuantity } from "@/lib/commerce-policy";
-import { formatCurrency } from "@/lib/format";
 import { getProductShippingTimeInfo } from "@/lib/shipping";
 import type { Product, ProductChannel } from "@/lib/types";
 import { productVariantHref } from "@/lib/variant-preview";
@@ -45,12 +44,7 @@ export function ProductCard({ product, channel = "retail", priority = false }: {
   const shipping = getProductShippingTimeInfo(stockChoices.find(isVerifiedStock) || product);
   const baseHref = productVariantHref(product.slug);
   const href = channel === "wholesale" ? `${baseHref}${baseHref.includes("?") ? "&" : "?"}canal=mayorista` : baseHref;
-  const wholesaleBadge = channel === "wholesale"
-    ? product.wholesaleMinQuantity && product.wholesaleMinQuantity > 1
-      ? `Mínimo ${product.wholesaleMinQuantity} u.`
-      : "1 u. combinable"
-    : null;
-  const badge = channel === "wholesale" ? wholesaleBadge : product.tags.includes("oferta") ? "Oferta" : product.featured ? "Destacado" : null;
+  const badge = channel === "wholesale" ? "Mayorista" : product.tags.includes("oferta") ? "Oferta" : null;
   const actionClassName = "flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-sky-700 px-2 py-2 text-center text-xs font-semibold text-white transition-colors hover:bg-sky-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700 sm:text-sm";
 
   return <article data-product-card className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white transition-shadow hover:border-sky-200 hover:shadow-sm">
@@ -71,22 +65,21 @@ export function ProductCard({ product, channel = "retail", priority = false }: {
         className={`absolute right-0.5 top-0.5 grid size-11 place-items-center rounded-full bg-white/95 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-sky-700 ${favorite ? "text-rose-600" : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-950"}`}
         onClick={() => toggleFavorite(product.id)}><Heart className={`size-5 stroke-[1.5] ${favorite ? "fill-current" : ""}`} /></button>
     </div>
-    <div className="flex min-w-0 flex-col px-2.5 pb-2.5 pt-1 sm:px-3 sm:pb-3">
-      <p className="truncate text-[10px] font-medium leading-3 text-zinc-500 sm:text-[11px]" title={product.brand || product.categoryName}>{product.brand || product.categoryName}</p>
+    <div className="flex min-w-0 flex-1 flex-col px-2.5 pb-2.5 pt-1 sm:px-3 sm:pb-3">
+      <p className="truncate text-[10px] font-medium leading-3 text-zinc-500 sm:text-[11px]" title={product.brand || product.categoryName}>{[product.brand || product.categoryName, product.model].filter(Boolean).join(" · ")}</p>
       <Link href={href} className="mt-1 block rounded-sm focus-visible:outline-2 focus-visible:outline-sky-700" title={product.title}>
         <h3 className="line-clamp-2 min-h-9 text-[13px] font-medium leading-[18px] text-zinc-900 group-hover:text-sky-900 sm:min-h-10 sm:text-sm sm:leading-5">{product.title}</h3>
       </Link>
       <div className="mt-1.5">
         <p data-product-price className="flex flex-wrap items-baseline gap-x-1 text-[clamp(0.9375rem,4.4vw,1.2rem)] font-bold leading-6 tracking-tight tabular-nums text-zinc-950 sm:text-xl">
-          {(priceRange||(channel==='wholesale'&&wholesale.from)) && <span className="text-[10px] font-normal tracking-normal text-zinc-500">Desde</span>}<span className="whitespace-nowrap">{<ProductPrice product={product} channel={channel} ars={displayPrice}/>}</span>
+          {(priceRange||(channel==='wholesale'&&wholesale.from)) && <span className="text-[10px] font-normal tracking-normal text-zinc-500">Desde</span>}<span className="max-w-full">{<ProductPrice product={product} channel={channel} ars={displayPrice}/>}</span>
         </p>
-        {channel === "wholesale" && <p className="text-[10px] leading-4 text-zinc-600">{pending?'Solicitud sin cobro previo':'Por unidad · combinable con otros productos'}</p>}
-        {channel==='wholesale'&&price!==null&&product.retailPrice>price&&!product.hasVariants&&<p className="text-[10px] leading-4 text-zinc-500">Minorista: <span className="line-through">{formatCurrency(product.retailPrice)}</span><span className="ml-1 font-semibold text-emerald-700">· Ahorro {Math.round((1 - price / product.retailPrice) * 100)}%</span></p>}
+        {channel === "wholesale" && <p className="text-[10px] leading-4 text-zinc-600">{pending?'Solicitud sin cobro previo':'Precio por unidad'}</p>}
         {priceVerified===false&&<p className="text-[10px] leading-4 text-amber-800">Precio de referencia · a confirmar</p>}
         {channel === "retail" && <ElectronicsPrice product={product} />}
       </div>
       <div className="mt-0.5 h-4 min-w-0">{product.hasVariants && <ProductVariantPreview slug={product.slug} variants={product.variants} />}</div>
-      <div className="mt-1.5">
+      <div className="mt-auto pt-2">
         <p className="mb-2 flex items-start gap-1 text-[10px] leading-4 text-zinc-600 sm:text-[11px]" title={availabilityText === "Stock según opción" ? "Disponibilidad y entrega según la opción elegida." : shipping.shippingTimeDescription}>
           <span aria-hidden="true" className={`mt-[5px] size-1.5 shrink-0 rounded-full ${available ? "bg-sky-600" : "bg-zinc-400"}`} />
           <span>{availabilityText}</span>

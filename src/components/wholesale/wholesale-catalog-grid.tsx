@@ -330,7 +330,7 @@ export function WholesaleCatalogGrid({
               <option value="">Todas</option>
               <option value="available">Disponibilidad verificada</option>
               <option value="own">Stock propio verificado</option>
-              <option value="supplier">Disponibilidad verificada de proveedor</option>
+              <option value="supplier">Disponible a pedido</option>
               <option value="review">Precio por confirmar</option>
             </select>
           </label>
@@ -474,7 +474,7 @@ export function WholesaleCatalogGrid({
 
       {/* Commercial Conditions Subtext */}
       <div className="flex items-center justify-between text-xs text-zinc-500">
-        <p>Precios mayoristas unitarios confirmados. Podés combinar productos y rubros para alcanzar el mínimo.</p>
+        <p>Revisá el precio por unidad. Las opciones a confirmar están señaladas en cada producto.</p>
         <span className="hidden sm:inline-flex items-center gap-1 text-sky-800 font-medium">
           <Sparkles className="size-3" /> Descuentos por cantidad aplicables
         </span>
@@ -595,7 +595,7 @@ export function WholesaleCatalogGrid({
                   <option value="">Todas</option>
                   <option value="available">Disponibilidad verificada</option>
                   <option value="own">Stock propio verificado</option>
-                  <option value="supplier">Disponibilidad verificada de proveedor</option>
+                  <option value="supplier">Disponible a pedido</option>
                   <option value="review">Precio por confirmar</option>
                 </select>
               </label>

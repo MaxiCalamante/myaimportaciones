@@ -332,9 +332,13 @@ export function CheckoutPanel({
   );
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-10">
+    <section className="purchase mx-auto max-w-6xl px-4 py-8">
+      <nav aria-label="Pasos de la compra" className="mb-6 flex flex-wrap items-center gap-3 text-sm">
+        <Link className="underline underline-offset-4" href={wholesaleValidation.hasWholesale ? "/mayorista#catalogo" : "/catalogo"}>Volver al catálogo</Link>
+        <span aria-hidden> / </span><strong aria-current="step">Entrega y pago</strong>
+      </nav>
       <h1 className="text-3xl font-bold">Finalizar compra</h1>
-      <p className="mt-2 text-slate-600">Completá tus datos de entrega por Correo Argentino y calculá el total antes de pagar.</p>
+      <p className="mt-2 text-slate-600">Revisá las cantidades y elegí cómo recibir tu pedido. Vas a ver el total antes de confirmar.</p>
 
       {!checkoutEnabled && (
         <div role="status" className="my-5 rounded-xl bg-amber-50 p-4 text-amber-900 border border-amber-200">
@@ -357,7 +361,7 @@ export function CheckoutPanel({
             <div className="mt-4 space-y-4">{cart.map(l => {
               const unitPrice = cartLineUnitPrice(l);
               const lineKey = `${l.product.id}-${l.channel}-${l.variantId || 'base'}`;
-              return <p key={lineKey} className="border-b border-zinc-100 pb-3 text-sm text-zinc-700">{l.quantity} × {l.product.title}{l.variantTitle ? ` (${l.variantTitle})` : ""}<strong className="mt-1 block text-zinc-950">{unitPrice===null?"A confirmar":formatCurrency(l.quantity * unitPrice)}<CartUsd line={l}/></strong></p>;
+              return <p key={lineKey} className="border-b border-zinc-100 pb-3 text-sm text-zinc-700"><span className="block text-[11px] font-semibold uppercase tracking-wider text-sky-800">{l.channel === "wholesale" ? "Mayorista" : "Minorista"}</span>{l.quantity} × {l.product.title}{l.variantTitle ? ` (${l.variantTitle})` : ""}<strong className="mt-1 block text-zinc-950">{unitPrice===null?"A confirmar":formatCurrency(l.quantity * unitPrice)}<CartUsd line={l}/></strong></p>;
             })}</div>
             <p className="mt-4 grid gap-1 border-t border-zinc-100 pt-4 [&>span:first-child]:text-xs [&>span:first-child]:font-medium [&>span:first-child]:text-zinc-500 [&>span:last-child]:text-2xl [&>span:last-child]:font-semibold [&>span:last-child]:tabular-nums"><span>Subtotal de referencia</span><span>{formatCurrency(cartTotal)}</span></p>
             <p className="mt-2 text-xs text-zinc-500">Entrega y precio final sujetos a confirmación.</p>
@@ -627,7 +631,7 @@ export function CheckoutPanel({
 
               {paymentMethod === "transferencia" && (
                 <p className="mt-3 text-xs text-slate-600 bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-3">
-                  💡 <strong className="text-emerald-950">Beneficio por transferencia:</strong> El resumen confirma el descuento disponible. Al registrar el pedido te mostramos el alias y CBU de MYA Importaciones para transferir directamente. Verificamos la acreditación antes de preparar tu paquete.
+                  <strong className="text-emerald-950">Beneficio por transferencia:</strong> El resumen confirma el descuento disponible. Al registrar el pedido te mostramos el alias y CBU de MYA Importaciones para transferir directamente. Verificamos la acreditación antes de preparar tu paquete.
                 </p>
               )}
               {paymentMethod === "mercado_pago" && (
@@ -645,7 +649,7 @@ export function CheckoutPanel({
                 return (
                   <div key={lineKey} className="py-2 text-xs">
                     <div className="grid gap-1 font-medium text-zinc-800">
-                      <span>{l.quantity} × {l.product.title}{l.variantTitle ? ` (${l.variantTitle})` : ""}</span>
+                      <span><span className="block text-[11px] font-semibold uppercase tracking-wider text-sky-800">{l.channel === "wholesale" ? "Mayorista" : "Minorista"}</span>{l.quantity} × {l.product.title}{l.variantTitle ? ` (${l.variantTitle})` : ""}</span>
                       <span className="shrink-0 tabular-nums font-bold text-zinc-950">{unitPrice===null?"A confirmar":formatCurrency(l.quantity * unitPrice)}<CartUsd line={l}/></span>
                     </div>
                   </div>
@@ -729,7 +733,7 @@ export function CheckoutPanel({
                   <span>Mínimo Mayorista Combinable no alcanzado</span>
                 </div>
                 <p className="mt-1 leading-relaxed">
-                  {wholesaleValidation.errorMessage}
+                  {wholesalePolicy.confirmed ? wholesaleValidation.errorMessage : "Consultá el mínimo mayorista vigente antes de continuar."}
                 </p>
                 <div className="mt-2.5">
                   <Link

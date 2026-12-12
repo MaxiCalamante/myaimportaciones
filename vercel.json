@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "rediseno/tienda-mya": false
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/emails",

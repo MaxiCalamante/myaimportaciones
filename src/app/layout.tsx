@@ -18,6 +18,7 @@ import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { AnalyticsConsent } from "@/components/analytics/consent";
 import { MarketingScripts } from "@/components/analytics/marketing-scripts";
 import "./globals.css";
+import "./tienda.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -77,8 +78,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [exchange, { profile }] = await Promise.all([getExchangeSnapshot(), getCurrentProfile()]);
-  const { categories } = await getPublicNavigation();
+  const [exchange, { profile }, { categories }] = await Promise.all([getExchangeSnapshot(), getCurrentProfile(), getPublicNavigation()]);
 
   return (
     <html
@@ -102,7 +102,7 @@ export default async function RootLayout({
           <div className="storefront-shell flex min-h-screen flex-col">
             <SiteHeader initialCategories={categories} profile={profile} />
             <main id="contenido" tabIndex={-1} className="flex-1">{children}</main>
-            <SiteFooter />
+            <SiteFooter categories={categories} />
             <AnalyticsConsent />
           </div>
           <CartDrawer checkoutEnabled={process.env.COMMERCE_CHECKOUT_ENABLED === "true"} />

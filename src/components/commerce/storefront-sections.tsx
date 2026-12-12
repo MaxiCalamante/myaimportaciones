@@ -1,28 +1,18 @@
 "use client";
 
-import { ProductPrice } from "./currency-provider";
 import { defaultCarouselSlides, type CarouselSlide } from "@/lib/carousel";
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
-  Boxes,
-  Headphones,
-  Package,
+  Store,
   Pause,
   Play,
-  ShieldCheck,
-  Smartphone,
   Sparkles,
-  Store,
-  Truck,
-  Wrench,
 } from "lucide-react";
-import type { Category, Product, ProductChannel } from "@/lib/types";
+import type { Product, ProductChannel } from "@/lib/types";
 import { ProductCard } from "@/components/commerce/product-card";
-import { ButtonLink } from "@/components/ui/button";
-import { WHOLESALE_MINIMUM_LABEL } from "@/lib/wholesale-policy";
 
 /* ── StoreHero ── */
 export function StoreHero({
@@ -33,7 +23,7 @@ export function StoreHero({
   preview?: boolean;
 }) {
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(true);
   const [interacting, setInteracting] = useState(false);
 
   useEffect(() => {
@@ -69,11 +59,6 @@ export function StoreHero({
       }}
       className="bg-white"
     >
-      {!preview && (
-        <h1 className="sr-only">
-          MYA Importaciones: belleza, tecnología y herramientas
-        </h1>
-      )}
       <div className="mya-container pt-3 sm:pt-5">
         <div className="relative overflow-hidden rounded-2xl bg-zinc-900 sm:rounded-3xl shadow-sm">
           {slides.map((slide, index) => (
@@ -95,8 +80,7 @@ export function StoreHero({
                   fill
                   sizes="(min-width:1280px) 1216px, 100vw"
                   quality={80}
-                  loading={index === 0 ? "eager" : "lazy"}
-                  priority={index === 0}
+                  loading="lazy"
                   className="-z-20 object-cover object-[65%_center]"
                 />
               )}
@@ -179,176 +163,6 @@ export function StoreHero({
   );
 }
 
-/* ── RetailHighlights ── */
-export function RetailHighlights() {
-  const items = [
-    {
-      icon: Truck,
-      title: "Envíos a toda Argentina",
-      subtitle: "Correo Argentino con código Paq.ar en vivo",
-    },
-    {
-      icon: Package,
-      title: "Minorista y mayorista",
-      subtitle: "Comprá desde 1 unidad o lote para reventa",
-    },
-    {
-      icon: Headphones,
-      title: "Atención personalizada",
-      subtitle: "Máximo y Agustina directos por WhatsApp",
-    },
-    {
-      icon: ShieldCheck,
-      title: "Condiciones y garantía",
-      subtitle: "Garantía oficial y punto de retiro en Tandil",
-    },
-  ];
-
-  return (
-    <section aria-label="Beneficios de comprar en MYA" className="mya-container">
-      <div className="grid grid-cols-2 gap-2.5 py-4 sm:grid-cols-4 sm:gap-4 sm:py-6">
-        {items.map(({ icon: Icon, title, subtitle }) => (
-          <div
-            key={title}
-            className="flex items-start gap-3 rounded-2xl border border-zinc-200/70 bg-gradient-to-b from-white to-zinc-50/60 p-3.5 sm:p-4 shadow-2xs"
-          >
-            <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-xl bg-sky-50 text-sky-700 border border-sky-100">
-              <Icon className="size-4.5 stroke-[1.75]" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-xs font-bold leading-4 text-zinc-900 sm:text-sm">
-                {title}
-              </p>
-              <p className="mt-0.5 text-[10px] leading-3.5 text-zinc-500 sm:text-[11px] sm:leading-4">
-                {subtitle}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/* ── CategoryStrip — Three Main Rubros ── */
-const RUBRO_CONFIG = [
-  {
-    name: "Belleza y Cuidado",
-    shortName: "Belleza",
-    slug: "cosmetica-coreana",
-    description: "Cosmética coreana, cuidado capilar y perfumería importada.",
-    cta: "Explorar belleza",
-    icon: Sparkles,
-    badge: "K-Beauty & Fragancias",
-    gradient: "from-rose-50/70 via-pink-50/30 to-white",
-    accent: "text-rose-950",
-    border: "border-rose-200/80 hover:border-rose-300",
-  },
-  {
-    name: "Tecnología y Electrónica",
-    shortName: "Tecnología",
-    slug: "electronica",
-    description: "Smartphones, accesorios originales, audio y gadgets.",
-    cta: "Ver tecnología",
-    icon: Smartphone,
-    badge: "Apple, Samsung & Audio",
-    gradient: "from-sky-50/70 via-blue-50/30 to-white",
-    accent: "text-sky-950",
-    border: "border-sky-200/80 hover:border-sky-300",
-  },
-  {
-    name: "Herramientas y Equipamiento",
-    shortName: "Herramientas",
-    slug: "herramientas-equipamiento",
-    description: "Líneas profesionales e industriales Total Tools y Wadfow.",
-    cta: "Comprar herramientas",
-    icon: Wrench,
-    badge: "Total Tools & Wadfow",
-    gradient: "from-amber-50/70 via-orange-50/30 to-white",
-    accent: "text-amber-950",
-    border: "border-amber-200/80 hover:border-amber-300",
-  },
-];
-
-export function CategoryStrip({ categories }: { categories: Category[] }) {
-  const roots = categories.filter((c) => !c.parentId);
-  return (
-    <section id="categorias" className="bg-white py-5 sm:py-8">
-      <div className="mya-container">
-        <div className="mb-4 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-1.5">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
-              Catálogo principal
-            </p>
-            <h2 className="mya-section-title mt-0.5">Explorá por rubro</h2>
-          </div>
-          <Link
-            href="/catalogo"
-            className="inline-flex items-center gap-1 text-xs font-semibold text-sky-800 hover:text-sky-950 sm:text-sm"
-          >
-            Ver catálogo completo <ArrowRight className="size-3.5" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:gap-5">
-          {RUBRO_CONFIG.map((rubro) => {
-            const cat = roots.find(
-              (c) =>
-                c.slug === rubro.slug ||
-                c.slug.includes(rubro.slug.split("-")[0])
-            );
-            const Icon = rubro.icon;
-            return (
-              <Link
-                key={rubro.slug}
-                href={`/catalogo?category=${encodeURIComponent(rubro.slug)}`}
-                className={`group flex flex-col justify-between overflow-hidden rounded-2xl border bg-gradient-to-br p-5 transition-all duration-200 hover:shadow-lg sm:p-6 ${rubro.gradient} ${rubro.border}`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-white/90 border border-zinc-200/70 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-700">
-                      <Icon className="size-3 text-sky-700" />
-                      {rubro.badge}
-                    </span>
-                    <h3 className={`mt-2.5 text-lg font-bold tracking-tight sm:text-xl ${rubro.accent}`}>
-                      {rubro.name}
-                    </h3>
-                    <p className="mt-1 text-xs leading-4.5 text-zinc-600">
-                      {rubro.description}
-                    </p>
-                  </div>
-                  {cat?.imageUrl && (
-                    <div className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-white/90 p-1.5 shadow-2xs sm:size-20">
-                      <Image
-                        src={cat.imageUrl}
-                        alt=""
-                        fill
-                        sizes="80px"
-                        quality={75}
-                        className="object-contain p-1 mix-blend-multiply transition-transform duration-200 group-hover:scale-105"
-                      />
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-5 flex items-center justify-between border-t border-zinc-200/60 pt-3">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-800 group-hover:text-sky-950">
-                    {rubro.cta}
-                    <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-1" />
-                  </span>
-                  <span className="text-[10px] font-medium text-zinc-500">
-                    Envíos a todo el país
-                  </span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /* ── ProductSection ── */
 export function ProductSection({
   id,
@@ -386,95 +200,15 @@ export function ProductSection({
             <ArrowRight className="size-3.5" />
           </Link>
         </div>
-        <div className="grid grid-cols-2 items-start gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-          {products.map((product, index) => (
+        <div className="grid grid-cols-2 items-stretch gap-2.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
+          {products.map((product) => (
             <ProductCard
               key={product.id}
               product={product}
               channel={channel}
-              priority={id === "catalogo" && index < 2}
+              priority={false}
             />
           ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ── WholesaleTeaser ── */
-export function WholesaleTeaser({ products }: { products: Product[] }) {
-  const bestPrice = products
-    .filter((product) => product.wholesalePrice > 0)
-    .sort((a, b) => a.wholesalePrice - b.wholesalePrice)[0];
-
-  return (
-    <section className="bg-zinc-950 py-14 text-white">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_420px] lg:px-8">
-        <div className="flex flex-col justify-center">
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1 text-xs font-bold uppercase tracking-wider text-amber-300">
-            Canal Mayorista B2B &amp; Distribución
-          </span>
-          <h2 className="mt-3 max-w-xl text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Precios directos de importación para revendedores y comercios.
-          </h2>
-          <p className="mt-4 max-w-2xl text-sm leading-6 text-zinc-300">
-            Optimizá los costos de tu negocio. Comprá herramientas Total y
-            Wadfow, cosmética coreana y tecnología por bulto cerrado con un
-            mínimo de {WHOLESALE_MINIMUM_LABEL}, Factura A oficial y envíos
-            a toda la Argentina.
-          </p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <ButtonLink
-              href="/mayorista"
-              icon={<Boxes className="h-4 w-4" />}
-            >
-              Explorar Catálogo Mayorista
-            </ButtonLink>
-            <ButtonLink href="/login" variant="secondary">
-              Crear Cuenta Comercial
-            </ButtonLink>
-          </div>
-        </div>
-        <div className="rounded-2xl border border-white/15 bg-white/5 p-6 backdrop-blur-sm">
-          <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
-            Ejemplo de Margen Mayorista
-          </p>
-          {bestPrice ? (
-            <div className="mt-4">
-              <p className="line-clamp-2 text-lg font-bold text-white">
-                {bestPrice.title}
-              </p>
-              <div className="mt-4 grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-zinc-750 bg-zinc-900/80 p-3.5 text-white">
-                  <p className="text-xs font-medium uppercase text-zinc-400">
-                    PVP Minorista
-                  </p>
-                  <p className="mt-1 text-base font-bold sm:text-lg">
-                    <ProductPrice
-                      product={bestPrice}
-                      ars={bestPrice.retailPrice}
-                    />
-                  </p>
-                </div>
-                <div className="rounded-xl border border-emerald-500 bg-emerald-600/90 p-3.5 text-white">
-                  <p className="text-xs font-medium uppercase text-emerald-100">
-                    Costo Mayorista
-                  </p>
-                  <p className="mt-1 text-base font-bold sm:text-lg">
-                    <ProductPrice
-                      product={bestPrice}
-                      channel="wholesale"
-                      ars={bestPrice.wholesalePrice}
-                    />
-                  </p>
-                </div>
-              </div>
-              <p className="mt-3 text-xs text-zinc-400">
-                Lote mínimo: {bestPrice.wholesaleMinQuantity} unidades.
-                Margen de ganancia directo de importación.
-              </p>
-            </div>
-          ) : null}
         </div>
       </div>
     </section>

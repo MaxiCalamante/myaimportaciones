@@ -17,18 +17,20 @@ export function AccountPanel({ fullName, email, orders, ordersError, isAdmin, ca
 }) {
   return <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
     <nav aria-label="Ubicación" className="mb-5 flex gap-2 text-xs text-zinc-500"><Link href="/" className="hover:text-sky-700">Inicio</Link><span>/</span><span>Mi cuenta</span></nav>
-    <div className="overflow-hidden rounded-3xl bg-gradient-to-br from-sky-800 via-sky-700 to-cyan-600 p-6 text-white shadow-sm sm:p-9">
+    <div className="overflow-hidden rounded-3xl account-cover p-6 text-white shadow-sm sm:p-9">
       <div className="flex flex-wrap items-start justify-between gap-5">
         <div className="flex min-w-0 items-center gap-4"><span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/15"><UserRound className="size-7" /></span><div className="min-w-0"><p className="text-xs font-bold uppercase tracking-widest text-sky-100">Mi cuenta</p><h1 className="mt-1 break-words text-2xl font-bold sm:text-3xl">Hola, {fullName}</h1>{email && <p className="mt-1 break-all text-sm text-sky-100">{email}</p>}</div></div>
         {canSignOut && <form action={signOutAction}><button type="submit" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/40 px-4 text-sm font-semibold hover:bg-white/10"><LogOut className="size-4" /> Cerrar sesión</button></form>}
       </div>
       <p className="mt-6 max-w-2xl text-sm leading-6 text-sky-50">Revisá tus pedidos y volvé a los productos que guardaste. Si compraste como invitado, podés buscar el pedido con su código y tu email.</p>
     </div>
-    <div className="mt-5 grid gap-3 sm:grid-cols-3">
-      <a href="#pedidos" className="flex min-h-20 items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-4 text-sm font-semibold text-zinc-900 shadow-sm hover:border-sky-300"><PackageCheck className="size-5 text-sky-700" /><span>Mis pedidos</span><ArrowRight className="ml-auto size-4 text-zinc-400" /></a>
-      <a href="#favoritos" className="flex min-h-20 items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-4 text-sm font-semibold text-zinc-900 shadow-sm hover:border-sky-300"><Heart className="size-5 text-sky-700" /><span>Mis favoritos</span><ArrowRight className="ml-auto size-4 text-zinc-400" /></a>
-      <Link href={isAdmin ? "/admin" : "/catalogo"} className="flex min-h-20 items-center gap-3 rounded-2xl border border-zinc-200 bg-white p-4 text-sm font-semibold text-zinc-900 shadow-sm hover:border-sky-300"><ShoppingBag className="size-5 text-sky-700" /><span>{isAdmin ? "Panel de administración" : "Explorar productos"}</span><ArrowRight className="ml-auto size-4 text-zinc-400" /></Link>
-    </div>
+    <nav aria-label="Accesos de compra" className="account-links">
+      <a href="#pedidos"><PackageCheck size={18} /> Mis pedidos</a>
+      <a href="#favoritos"><Heart size={18} /> Mis favoritos</a>
+      <Link href="/catalogo"><ShoppingBag size={18} /> Seguir comprando</Link>
+      <Link href="/mayorista">Comprar por mayor <ArrowRight size={16} /></Link>
+      {isAdmin && <Link href="/admin">Panel de administración</Link>}
+    </nav>
     <section id="pedidos" className="mt-8 scroll-mt-24 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-7">
       <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest text-sky-700">Seguimiento</p><h2 className="mt-1 text-2xl font-bold text-zinc-950">Mis pedidos</h2></div>{!ordersError && <span className="rounded-full bg-sky-50 px-3 py-1.5 text-xs font-bold text-sky-800">{orders.length} {orders.length === 1 ? "pedido" : "pedidos"}</span>}</div>
       {ordersError ? <div role="alert" className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">No pudimos cargar tus pedidos. Actualizá la página para intentar de nuevo.</div> : orders.length ? <div className="mt-6 space-y-3">{orders.map(order => <article className="rounded-xl border border-zinc-200 p-4 sm:p-5" key={order.id}>

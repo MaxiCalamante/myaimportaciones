@@ -148,7 +148,7 @@ test("calculateTieredWholesalePrice: aplica descuentos escalonados por volumen",
   assert.match(tier2.tierLabel || "", /24\+ unidades/);
 });
 
-test("email-templates: wholesale_approved incluye bienvenida personalizada, mínimo combinable y enlace", () => {
+test("email-templates: wholesale_approved incluye bienvenida personalizada, consulta del mínimo vigente y enlace", () => {
   const origin = "https://myaimportaciones.com";
   const result = renderTransactionalEmail(
     "wholesale_approved",
@@ -162,7 +162,8 @@ test("email-templates: wholesale_approved incluye bienvenida personalizada, mín
 
   assert.match(result.subject, /cuenta mayorista/i);
   assert.match(result.html, /Estética Glamour/);
-  assert.match(result.html, /100\.000/);
+  assert.match(result.html, /mínimo vigente/);
+  assert.doesNotMatch(result.html, /100\.000|5 unidades/);
   assert.match(result.html, /https:\/\/myaimportaciones\.com\/mayorista/);
   assert.match(result.html, /Ver catálogo mayorista/);
 });

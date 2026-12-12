@@ -7,7 +7,7 @@ export function PasswordForm({ reset, allowed = true }: { reset: boolean; allowe
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  return <main className="content-page max-w-md px-5 py-12">
+  return <div className="access-page content-page max-w-md px-5 py-12">
     <h1 className="text-3xl font-bold">{reset ? "Elegí una nueva contraseña" : "Recuperar contraseña"}</h1>
     <p className="mt-3 text-sm text-zinc-600">{reset ? "Usá al menos 8 caracteres y evitá reutilizar contraseñas." : "Ingresá el email de tu cuenta para recibir un enlace de recuperación."}</p>
     {!allowed ? <p role="alert" className="mt-5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">Necesitás un enlace de recuperación válido. <Link className="font-semibold underline" href="/recuperar-clave">Solicitar otro enlace</Link></p> : <form className="mt-6 space-y-4" onSubmit={event => {
@@ -27,5 +27,5 @@ export function PasswordForm({ reset, allowed = true }: { reset: boolean; allowe
       <button className="min-h-12 w-full rounded-xl bg-sky-700 px-4 py-3 font-semibold text-white disabled:opacity-50" disabled={pending || Boolean(message)}>{pending ? "Procesando…" : reset ? "Guardar contraseña" : "Enviar enlace"}</button>
     </form>}
     <Link className="mt-6 inline-block text-sm font-semibold text-sky-800 underline" href="/login">Volver a ingresar</Link>
-  </main>;
+  </div>;
 }

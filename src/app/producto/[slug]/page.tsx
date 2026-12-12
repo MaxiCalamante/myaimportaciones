@@ -157,6 +157,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
           product={enrichedProduct}
           initialVariantId={initialVariantId}
           initialChannel={initialChannel}
+          wholesaleEligible={isWholesaleEligible}
           beforeInteractive={
             <>
               <div>

@@ -11,11 +11,13 @@ export function ProductShowcase({
   afterInteractive,
   initialVariantId,
   initialChannel,
+  wholesaleEligible,
 }: {
   product: Product;
   beforeInteractive: React.ReactNode;
   afterInteractive?: React.ReactNode;
   initialVariantId?: string;
+  wholesaleEligible: boolean;
   initialChannel?:ProductChannel;
 }) {
   const [activeVariant, setActiveVariant] = useState<ProductVariant | null>(() => product.variants?.find(variant => variant.isActive && variant.id === initialVariantId) || null);
@@ -55,6 +57,7 @@ export function ProductShowcase({
           product={product}
           initialVariantId={initialVariantId}
           initialChannel={initialChannel}
+          wholesaleEligible={wholesaleEligible}
           onVariantChange={setActiveVariant}
         />
       </div>

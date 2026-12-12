@@ -1,5 +1,6 @@
 "use client";
 
+import type { Category } from "@/lib/types";
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, MessageCircle, Truck } from "lucide-react";
@@ -25,7 +26,7 @@ function InstagramIcon({ className }: { className?: string }) {
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({ categories }: { categories: Category[] }) {
   const pathname = usePathname();
   const { openWhatsApp } = useCommerce();
   const isWholesale = pathname?.startsWith("/mayorista");
@@ -52,7 +53,7 @@ export function SiteFooter() {
           </div>
           <p className="text-sm leading-6 text-zinc-400">
             {isWholesale
-              ? "Explorá productos importados y precios mayoristas confirmados para tu negocio. Combiná rubros y armá tu pedido; las presentaciones o importes pendientes se confirman antes del pago."
+              ? "Elegí productos para tu negocio. Revisá las presentaciones y confirmá los importes pendientes antes de pagar."
               : "Tu tienda de confianza en importaciones. Belleza y cuidado personal, tecnología y electrónica, y herramientas industriales. Atención directa de Máximo y Agustina desde Tandil con envíos a toda la Argentina."}
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-2">
@@ -76,28 +77,13 @@ export function SiteFooter() {
           </div>
         </div>
 
-        {/* Column 2: Los 3 Rubros Principales */}
         <div>
-          <h2 className="text-sm font-semibold uppercase text-zinc-300 tracking-wider">Catálogos & Rubros</h2>
+          <h2 className="text-sm font-semibold uppercase text-zinc-300 tracking-wider">Categorías</h2>
           <div className="mt-4 grid text-sm [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
-            <Link className="text-zinc-400 hover:text-sky-400 transition-colors font-medium" href="/catalogo?category=cosmetica-coreana">
-              Belleza: K-Beauty, Capilar & Perfumes
-            </Link>
-            <Link className="text-zinc-400 hover:text-sky-400 transition-colors" href="/catalogo?category=cosmetica-coreana">
-              · Cosmética Coreana (SKIN1004, Medicube)
-            </Link>
-            <Link className="text-zinc-400 hover:text-sky-400 transition-colors" href="/catalogo?category=cuidado-capilar">
-              · Cuidado Capilar (Karseell, Kérastase)
-            </Link>
-            <Link className="text-zinc-400 hover:text-sky-400 transition-colors" href="/catalogo?category=perfumeria">
-              · Perfumería & Fragancias Árabes
-            </Link>
-            <Link className="text-zinc-400 hover:text-sky-400 transition-colors font-medium" href="/catalogo?category=electronica">
-              Tecnología & Electrónica
-            </Link>
-            <Link className="text-zinc-400 hover:text-sky-400 transition-colors font-medium" href="/catalogo?category=herramientas-equipamiento">
-              Herramientas Total Tools & Wadfow
-            </Link>
+            {categories.filter(c => !c.parentId && !c.wholesaleOnly).map(c =>
+              <Link key={c.id} prefetch={false} className="text-zinc-300 hover:text-white"
+                href={(isWholesale ? "/mayorista" : "/catalogo") + "?category=" + encodeURIComponent(c.slug)}>{c.name}</Link>
+            )}
             <Link className="text-zinc-400 hover:text-sky-400 transition-colors" href={isWholesale ? "/mayorista" : "/catalogo"}>
               Explorar catálogo completo
             </Link>
@@ -123,7 +109,7 @@ export function SiteFooter() {
                   Catálogo de Productos
                 </Link>
                 <Link className="text-zinc-400 hover:text-white transition-colors" href="/#ofertas">
-                  Novedades y Ofertas
+                  Selección MYA
                 </Link>
                 <Link className="text-sky-300 hover:text-white font-medium" href="/mayorista">
                   Venta mayorista para comercios

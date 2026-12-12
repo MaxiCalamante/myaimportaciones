@@ -397,11 +397,11 @@ export function CommerceProvider({ children, accountId }: { children: ReactNode;
     if(!cartReady||!WHOLESALE_ENABLED)return;
     let cancelled=false;
     const items=JSON.parse(wholesaleSelectionKey) as Array<{productId:string;variantId:string|null;quantity:number}>;
+    if (!items.length) return;
     fetchWholesaleCart(items).then(result=>{
       if(cancelled)return;
-      if(!result.ok){setCartNotice(result.error);return;}
+      if(!result.ok){setWholesalePolicy(previous => ({...previous,confirmed:false}));setCartNotice(result.error);return;}
       setWholesalePolicy(result.policy);
-      if(!items.length)return;
       setCart(current=>current.map(line=>{
         if(line.channel!=='wholesale')return line;
         const selected=items.find(i=>i.productId===line.product.id&&i.variantId===(line.variantId??null)&&i.quantity===line.quantity);

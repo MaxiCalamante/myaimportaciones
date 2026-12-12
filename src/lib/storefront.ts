@@ -23,6 +23,17 @@ export const getPublicFacetProducts = cache(async (): Promise<CatalogFacetProduc
     .eq("is_active", true).eq("commercial_status", "AVAILABLE").eq("is_wholesale_only", false).is("deleted_at", null).order("id").range(from, to));
 });
 
+// Share only public reads within the current server render.
+function readCategories(supabase: Awaited<ReturnType<typeof createServerSupabaseClient>>) {
+  return supabase
+      .from("categories")
+      .select(
+        "id, name, slug, parent_id, description, image_url, is_wholesale_only, display_order",
+      )
+      .order("display_order", { ascending: true });
+}
+const readPublicCategories = cache(async () => readCategories(await createServerSupabaseClient()));
+
 export const getStorefrontData = cache(async function getStorefrontData(options?: {
   categoryId?: string;
   brand?: string;
@@ -36,12 +47,7 @@ export const getStorefrontData = cache(async function getStorefrontData(options?
 
   // Run category listing and total product count concurrently
   const [categoriesRes, countRes] = await Promise.all([
-    supabase
-      .from("categories")
-      .select(
-        "id, name, slug, parent_id, description, image_url, is_wholesale_only, display_order",
-      )
-      .order("display_order", { ascending: true }),
+    options?.admin ? readCategories(supabase) : readPublicCategories(),
     options?.admin
       ? supabase.from("products").select("id", { count: "exact", head: true })
       : Promise.resolve({ count: null }),

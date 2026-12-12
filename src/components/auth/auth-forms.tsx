@@ -43,10 +43,10 @@ export function AuthForms({ next, supabaseReady, signedIn, confirmationError = f
     });
   };
 
-  return <main className="min-h-[calc(100dvh-8rem)] bg-gradient-to-b from-sky-50/80 via-white to-white px-4 py-8 sm:px-6 sm:py-14">
+  return <div className="access-page min-h-[calc(100dvh-8rem)] bg-gradient-to-b from-sky-50/80 via-white to-white px-4 py-8 sm:px-6 sm:py-14">
     <div className="mx-auto grid max-w-5xl overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-lg lg:grid-cols-[0.9fr_1.1fr]">
       <div className="hidden bg-sky-950 p-9 text-white lg:flex lg:flex-col lg:justify-between">
-        <div><span className="inline-flex rounded-full border border-sky-300/30 bg-white/10 px-3 py-1 text-xs font-bold tracking-wide text-sky-100">MYA Importaciones</span><p className="mt-10 text-4xl font-bold leading-tight">Tu cuenta, tus compras, todo en un lugar.</p><p className="mt-4 text-sky-100/80">Guardá favoritos, consultá el estado de tus pedidos y retomá tu carrito cuando quieras.</p></div>
+        <div><span className="inline-flex rounded-full border border-sky-300/30 bg-white/10 px-3 py-1 text-xs font-bold tracking-wide text-sky-100">MYA Importaciones</span><p className="mt-10 text-4xl font-bold leading-tight">Volvé a tus favoritos.</p><p className="mt-4 text-sky-100/80">Ingresá para volver a ver los productos que guardaste y revisar tus compras.</p></div>
         <div className="grid gap-3 text-sm text-sky-100"><p className="flex items-center gap-3"><ShoppingBag className="h-5 w-5 text-amber-300" /> Seguí tus pedidos desde tu cuenta</p><p className="flex items-center gap-3"><LockKeyhole className="h-5 w-5 text-amber-300" /> Tus datos se usan para gestionar tus compras</p></div>
       </div>
       <section className="p-5 sm:p-10 lg:p-12">
@@ -73,5 +73,5 @@ export function AuthForms({ next, supabaseReady, signedIn, confirmationError = f
         <p className="mt-6 text-center text-xs text-zinc-500">¿Solo querés explorar? <Link href="/catalogo" className="font-semibold text-sky-700 underline underline-offset-2">Ver catálogo</Link></p>
       </section>
     </div>
-  </main>;
+  </div>;
 }

@@ -30,7 +30,7 @@ test("Medicube has a wholesale landing without replacing any wholesale category"
   for (const slug of ["cosmetica-coreana", "perfumeria", "cuidado-capilar", "herramientas", "electronica", "medicube"]) {
     const category = findWholesaleCategory(slug)!;
     assert.ok(category);
-    assert.match(category.description, /5 productos o \$100\.000/);
+    assert.doesNotMatch(category.description, /5 productos|100\.000/);
     assert.match(category.description, /toda Argentina/);
   }
   assert.equal(findWholesaleCategory("medicube")?.brand, "Medicube");

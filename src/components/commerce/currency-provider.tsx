@@ -1,21 +1,20 @@
 'use client';
-import {createContext,useContext,useEffect,useRef,type ReactNode} from 'react';
-import {usePathname,useRouter} from 'next/navigation';
+import {createContext,useContext,useEffect,type ReactNode} from 'react';
+import {useRouter} from 'next/navigation';
 import {exchangeRateLabel,exchangeSourceLabel,type ExchangeSnapshot} from '@/lib/exchange-rate';
+import {wholesaleDisplay} from "@/components/wholesale/public-price";
 import {formatCurrency} from '@/lib/format';
 import {formatUsd,arsToUsd,usdToArs,multiplyUsd} from '@/lib/money';
 import type {Product,ProductVariant,ProductChannel,CartLine} from '@/lib/types';
 const CurrencyContext=createContext<ExchangeSnapshot|null>(null);
 export function CurrencyProvider({snapshot,children}:{snapshot:ExchangeSnapshot|null;children:ReactNode}){
- const router=useRouter(),pathname=usePathname(),previousPath=useRef(pathname),previousRate=useRef(snapshot?.id);
- useEffect(()=>{if(previousPath.current!==pathname){previousPath.current=pathname;router.refresh();}},[pathname,router]);
+ const router=useRouter();
  useEffect(()=>{
   if(!snapshot)return;
   const refresh=()=>{if(document.visibilityState==='visible')router.refresh();};
   const timer=setInterval(refresh,Math.max(300000,(snapshot.refreshSeconds??900)*1000));window.addEventListener('focus',refresh);
   return()=>{clearInterval(timer);window.removeEventListener('focus',refresh);};
  },[snapshot,router]);
- useEffect(()=>{if(previousRate.current!==snapshot?.id){previousRate.current=snapshot?.id;window.dispatchEvent(new Event('focus'));}},[snapshot?.id]);
  return <CurrencyContext.Provider value={snapshot}>{children}</CurrencyContext.Provider>;
 }
 export function ExchangeTicker({compact=false}:{compact?:boolean}){
@@ -43,8 +42,12 @@ export function DualPrice({ars,usd,context=false}:{ars:number|null;usd?:string|n
 }
 export function ProductPrice({product,channel='retail',ars,variant,context=false,quantity=1}:{quantity?:number;product:Product;channel?:ProductChannel;ars:number|null;variant?:ProductVariant|null;context?:boolean}){
  const rate=useContext(CurrencyContext);
- const target=variant??(product.hasVariants?product.variants?.filter(v=>v.isActive&&v.retailPrice>0).sort((a,b)=>a.retailPrice-b.retailPrice)[0]:product);
- const base=channel==='wholesale'?target?.wholesaleUsd:target?.retailUsd;
+ const target = variant ?? (product.hasVariants
+   ? product.variants?.find(v => v.isActive && (channel === 'wholesale'
+      ? wholesaleDisplay(product,v,quantity).price === ars
+      : v.retailPrice === ars))
+   : product);
+ const base=channel==='wholesale'?(ars === null ? null : target?.wholesaleUsd):target?.retailUsd;
  const adjusted=channel==='wholesale'&&base&&ars!==null&&ars>0&&rate?.rate&&usdToArs(base,rate.rate,rate.roundArs)!==ars;
  return <span className="inline-flex flex-col"><DualPrice ars={ars===null?null:ars*quantity} usd={base?multiplyUsd(adjusted?arsToUsd(ars!,rate!.rate!):base,quantity):null} context={context}/>{adjusted&&<span className="text-[10px] font-normal tracking-normal text-zinc-500">Base {formatUsd(base!)} · regla comercial aplicada</span>}</span>;
 }

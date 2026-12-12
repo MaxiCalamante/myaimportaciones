@@ -24,7 +24,10 @@ const pageSize = 24;
 export async function generateMetadata({ searchParams }: { searchParams: Promise<CatalogParams> }): Promise<Metadata> {
   const params = normalizeCatalogParams(await searchParams);
   if (params.category === "smartphones-tecnologia") params.category = "electronica";
-  const [{ categories }, products] = await Promise.all([getPublicNavigation(), getPublicFacetProducts()]);
+  const [{ categories, error }, products] = await Promise.all([
+    getPublicNavigation(), getPublicFacetProducts().catch(() => null),
+  ]);
+  if (error || !products) return { title: "Catálogo MYA", robots: { index: false } };
   const facets = deriveCatalogFacets(categories, products);
   const seo = catalogSeo(params, facets.publicCategories, facets.brands.map(b => b.brand));
   if (seo.category && !facets.categories.some(c => c.id === seo.category!.id)) seo.index = false;
@@ -230,10 +233,10 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       </nav>
 
       {/* Category Header */}
-      <div className="mb-4 sm:mb-6 flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="catalog-intro mb-4 sm:mb-6 flex flex-col gap-1.5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
-            {root && root.id !== category?.id ? root.name : brand ? `Marca · ${brand}` : "Catálogo oficial"}
+            {root && root.id !== category?.id ? root.name : brand ? `Marca · ${brand}` : "Tienda MYA"}
           </p>
           <h1 className="break-words text-2xl font-semibold tracking-tight text-zinc-950 sm:text-3xl lg:text-4xl">
             {q ? `Búsqueda: "${q}"` : seo.editorial?.title || (brand ? `${brand} en Argentina` : category?.name ?? "Todos los productos")}
@@ -242,8 +245,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
             {q
               ? `Resultados disponibles para "${q}" con disponibilidad informada y envíos a todo el país.`
               : seo.editorial?.introduction || (brand
-                ? `Productos ${brand} en Argentina. Consultá presentaciones y disponibilidad, con precios en pesos y envíos a todo el país.`
-                : category?.description || "Explorá productos importados con precios en pesos, envíos a toda Argentina y atención personalizada.")}
+                ? `Productos ${brand} en Argentina. Consultá presentaciones y disponibilidad, con precios en USD y su conversión a pesos.`
+                : category?.description || "Filtrá por marca, categoría o precio. Elegí una presentación para revisar la disponibilidad y la entrega.")}
           </p>
         </div>
         <div className="mt-1 hidden items-center sm:mt-0 sm:flex">
@@ -280,7 +283,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
           >
             <Link
               href={catalogUrl({ category: root?.slug })}
-              className={`shrink-0 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-all duration-150 active:scale-95 ${
+              className={`inline-flex min-h-11 items-center shrink-0 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-all duration-150 active:scale-95 ${
                 !category?.parentId
                   ? "bg-zinc-950 text-white shadow-xs"
                   : "border border-zinc-200/90 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50"
@@ -300,7 +303,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
                 <Link
                   key={item.id}
                   href={catalogUrl({ category: item.slug })}
-                  className={`shrink-0 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-all duration-150 active:scale-95 ${
+                  className={`inline-flex min-h-11 items-center shrink-0 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold transition-all duration-150 active:scale-95 ${
                     isSelected
                       ? "bg-zinc-950 text-white shadow-xs"
                       : "border border-zinc-200/90 bg-white text-zinc-700 hover:border-zinc-300 hover:bg-zinc-50"
@@ -365,7 +368,7 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
           ))}
         </div>
       ) : (
-        <div className="mt-6 rounded-2xl border border-zinc-200 bg-white px-6 py-12 text-center">
+        <div role="status" className="mt-6 rounded-2xl border border-sky-100 bg-sky-50 px-6 py-12 text-center">
           <h2 className="text-lg font-bold text-zinc-950">
             {category && !q && !brand && !family && !minPrice && !maxPrice
               ? "Todavía no hay productos activos en esta subcategoría"

@@ -28,11 +28,11 @@ try{for(const width of [375,390,1280]){
  await page.goto(`http://127.0.0.1:${server.address().port}${width<500?'?sticky=1':''}`);
  await expect(page.getByText('USD 35,00',{exact:true}).first()).toBeVisible();
  await expect(page.getByText('Aprox. $ 50.750 ARS',{exact:false}).first()).toBeVisible();
- await expect(page.getByText('Dólar Blue venta:',{exact:false}).first()).toBeVisible();
+ await expect(page.locator('[aria-label^="Dólar Blue venta: 1 USD"]').first()).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:resolve(folder,`${width}-catalog-detail.png`),fullPage:true});
  if(width<500){await expect(page.getByTestId('audit-sticky').getByText('USD 105,00',{exact:true})).toBeVisible();await expect(page.getByTestId('audit-sticky').getByText(/152.250/)).toBeVisible();}
- await expect(page.locator('#root > div').first()).not.toContainText('Atención de Máximo y Agustina');
+ await expect(page.locator('#root > header')).not.toContainText('Atención de Máximo y Agustina');
  await page.getByRole('button',{name:'Agregar al carrito',exact:true}).first().click();
  if(!await page.getByRole('heading',{name:'Carrito',exact:true}).isVisible())await page.getByRole('button',{name:'Abrir carrito QA',exact:true}).click();
  await expect(page.getByText('Base por unidad: USD 35,00',{exact:true})).toBeVisible();

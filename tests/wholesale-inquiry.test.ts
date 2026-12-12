@@ -7,7 +7,8 @@ test("wholesale inquiry keeps selected variant and quantity without promising a 
   assert.ok(message.includes("Equipo Modelo X (256 GB · Azul)"));
   assert.ok(message.includes("Cantidad de este producto a consultar: 2"));
   assert.ok(message.includes("https://myaimportaciones.com/producto/equipo-modelo-x"));
-  assert.ok(message.includes("$100.000 en productos o 5 unidades en total"));
+  assert.match(message, /mínimo mayorista: a confirmar/i);
+  assert.doesNotMatch(message, /100\.000|5 unidades/);
   assert.ok(message.includes("Si la selección no alcanza el mínimo"));
   assert.ok(!message.includes("undefined") && !message.includes("null"));
   assert.ok(!wholesaleProductInquiry({ title: "Producto", slug: "producto" }, 5).includes("()"));

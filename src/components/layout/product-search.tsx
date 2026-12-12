@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import {ProductPrice} from '@/components/commerce/currency-provider';
 import type { Product } from "@/lib/types";
 
-const popular = ["Medicube", "SKIN1004", "Lattafa", "Kérastase", "iPhone", "Total", "Wadfow"];
+const examples = ["Medicube", "SKIN1004", "TOTAL"];
 
 export function ProductSearch({ mobile = false, catalogPath, onNavigate }: {
   mobile?: boolean;
@@ -27,7 +27,7 @@ export function ProductSearch({ mobile = false, catalogPath, onNavigate }: {
   const href = `${catalogPath}?q=${encodeURIComponent(q)}`;
 
   useEffect(() => {
-    if (q.length < 2) return;
+    if (q.length < 2 || catalogPath === "/mayorista") return;
     const controller = new AbortController();
     const timer = setTimeout(async () => {
       try {
@@ -40,7 +40,7 @@ export function ProductSearch({ mobile = false, catalogPath, onNavigate }: {
       }
     }, 180);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [q, retry]);
+  }, [q, retry, catalogPath]);
 
   const navigate = () => { setFocused(false); onNavigate?.(); };
   const results = response?.query === q ? response.results : [];
@@ -64,10 +64,10 @@ export function ProductSearch({ mobile = false, catalogPath, onNavigate }: {
         }} className="flex h-11 items-center rounded-xl border border-zinc-200 bg-zinc-50 pl-3 focus-within:border-sky-600 focus-within:ring-2 focus-within:ring-sky-100">
         <Search aria-hidden="true" className="mr-2 size-4 shrink-0 text-zinc-500" />
         <input ref={inputRef} id={mobile ? "mobile-search-input" : "desktop-search-input"} name="q"
-          aria-label="Buscar productos" aria-describedby={showPanel && q.length >= 2 ? `${mobile ? "mobile" : "desktop"}-search-status` : undefined}
+          aria-label="Buscar productos" aria-describedby={showPanel && catalogPath !== "/mayorista" && q.length >= 2 ? `${mobile ? "mobile" : "desktop"}-search-status` : undefined}
           autoComplete="off" enterKeyHint="search" maxLength={100} type="search" value={query}
           onChange={event => { setQuery(event.target.value); setFocused(true); }}
-          placeholder="Producto, marca o modelo"
+          placeholder={catalogPath === "/mayorista" ? "Buscar en mayorista" : "Producto, marca o modelo"}
           className="h-full min-w-0 flex-1 bg-transparent text-base text-zinc-950 outline-none placeholder:text-zinc-500 md:text-sm [&::-webkit-search-cancel-button]:hidden" />
         {query && <button type="button" aria-label="Borrar búsqueda" onClick={() => { setQuery(""); inputRef.current?.focus(); }}
           className="grid size-11 shrink-0 place-items-center rounded-xl text-zinc-500 hover:bg-zinc-100"><X className="size-4" /></button>}
@@ -76,12 +76,12 @@ export function ProductSearch({ mobile = false, catalogPath, onNavigate }: {
       {showPanel && !q && <div className={mobile ? "mt-3" : panelClass}>
         <div className={mobile ? "" : "p-4"}>
           <p className="mb-2 text-xs font-semibold text-zinc-500">Buscá por nombre, marca o modelo</p>
-          <div className="flex flex-wrap gap-2">{popular.map(brand => <Link key={brand}
+          <div className="flex flex-wrap gap-2">{examples.map(brand => <Link key={brand}
             href={`${catalogPath}?q=${encodeURIComponent(brand)}`} onClick={navigate}
             className="inline-flex min-h-11 items-center rounded-lg border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 hover:border-sky-300 hover:bg-sky-50">{brand}</Link>)}</div>
         </div>
       </div>}
-      {showPanel && q.length >= 2 && <div className={panelClass}>
+      {showPanel && catalogPath !== "/mayorista" && q.length >= 2 && <div className={panelClass}>
         <p id={`${mobile ? "mobile" : "desktop"}-search-status`} role="status" className="px-4 py-3 text-xs font-medium text-zinc-500">
           {pending ? "Buscando productos…" : error ? "No pudimos cargar la búsqueda." : results.length ? "Productos sugeridos" : "No encontramos coincidencias."}
         </p>

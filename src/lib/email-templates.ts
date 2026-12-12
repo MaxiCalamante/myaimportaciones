@@ -56,7 +56,7 @@ export function renderTransactionalEmail(event: string, audience: "customer" | "
       title = "¡Tu cuenta mayorista está habilitada!";
       paragraphs.push(`¡Hola${s.shipping_name ? ` ${s.shipping_name}` : ""}! Habilitamos tu cuenta para operar con precios mayoristas en MYA Importaciones.`);
       paragraphs.push("Ya podés ingresar a la tienda y ver en vivo los precios por bulto cerrado con importantes márgenes de ganancia.");
-      paragraphs.push("Mínimo de compra: $100.000 o 5 unidades combinables entre cosmética coreana, capilar y herramientas. Envíos directos a todo el país.");
+      paragraphs.push("Consultá el mínimo vigente en el catálogo mayorista. Envíos directos a todo el país.");
       break;
     case "wholesale_revoked": title = "Actualizamos el acceso de tu cuenta"; paragraphs.push("Tu cuenta continúa disponible para compras minoristas. Si necesitás consultar tu acceso mayorista, contactanos."); break;
     case "withdrawal_contacted": title = "Tu solicitud está en atención"; paragraphs.push("Registramos que el equipo está atendiendo tu solicitud. Si todavía necesitás coordinar los próximos pasos, contactanos con la referencia indicada. Este aviso no confirma una cancelación ni un reintegro."); break;

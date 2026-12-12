@@ -323,7 +323,7 @@ export function CatalogSearchControls({
                 {activeFilterCount}
               </span>
             ) : (
-              <span className="text-[11px] font-normal text-zinc-600">Afinar</span>
+              <ChevronDown aria-hidden className="size-4" />
             )}
           </button>
 
@@ -541,7 +541,7 @@ export function CatalogSearchControls({
       {/* ========================================================================= */}
       {activeFilterCount > 0 && (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mr-0.5">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-600 mr-0.5">
             Filtros activos:
           </span>
 
@@ -601,7 +601,7 @@ export function CatalogSearchControls({
           <button
             type="button"
             onClick={handleClearAll}
-            className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline px-1.5 py-0.5 cursor-pointer"
+            className="min-h-11 text-xs font-semibold text-rose-700 hover:underline px-1.5 cursor-pointer"
           >
             Limpiar todo
           </button>
@@ -650,10 +650,10 @@ export function CatalogSearchControls({
                   <button
                     type="button"
                     onClick={handleResetDraft}
-                    className="flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700 active:underline cursor-pointer"
+                    className="flex min-h-11 items-center gap-1 text-xs font-semibold text-rose-700 hover:text-rose-700 active:underline cursor-pointer"
                   >
                     <RotateCcw className="h-3 w-3" />
-                    <span>Restablecer</span>
+                    <span>Limpiar filtros</span>
                   </button>
                 )}
                 <button
@@ -802,6 +802,7 @@ export function CatalogSearchControls({
                         <button
                           key={b.brand}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => setDraftBrand(isSelected ? "" : b.brand)}
                           className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition active:scale-95 cursor-pointer ${
                             isSelected
