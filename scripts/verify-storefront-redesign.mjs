@@ -69,7 +69,12 @@ const photo = (slug) =>
   photos.includes(slug + ".webp")
     ? "/colecciones/" + slug + ".webp"
     : "/placeholder-product.svg";
+// Synthetic rate shared with the USDT browser fixture. USD amounts are the inputs.
+// The server mock emulates the configured rounding step of 1 ARS.
+const testRateCents = 166055;
+const convertFixture = (usd) => Math.round((usd * testRateCents) / 100);
 const stamp = new Date().toISOString();
+let missingRate = false;
 const id = (i) => "10000000-0000-4000-8000-" + String(i).padStart(12, "0");
 const categories = [
   ["Cosmética coreana", "cosmetica-coreana"],
@@ -119,8 +124,10 @@ const products = [
   categories: categories[c],
   sku: "QA" + i,
   commercial_status: "AVAILABLE",
-  retail_price: price * 1000,
-  wholesale_price: (price - 5) * 1000,
+  retail_price: convertFixture(price),
+  retail_usd: price,
+  wholesale_price: convertFixture(price - 5),
+  wholesale_usd: price - 5,
   is_wholesale_only: false,
   image_url: photo(slug),
   image_urls: [photo(slug)],
@@ -136,8 +143,10 @@ const products = [
         title: ml + " ml",
         sku: "QA-V" + k,
         options: { Presentación: ml + " ml" },
-        retail_price: 24000 + k * 16000,
-        wholesale_price: 19000 + k * 12000,
+        retail_price: convertFixture(24 + k * 16),
+        retail_usd: 24 + k * 16,
+        wholesale_price: convertFixture(19 + k * 12),
+        wholesale_usd: 19 + k * 12,
         image_url: k ? "/colecciones/gel.webp" : photo("jelly"),
       })),
 }));
@@ -158,8 +167,8 @@ const prices = products.flatMap((p) =>
     productId: p.id,
     variantId: v === p ? null : v.id,
     rateId: uid,
-    retailUsd: String(v.retail_price / 1000),
-    wholesaleUsd: String(v.wholesale_price / 1000),
+    retailUsd: String(v.retail_usd),
+    wholesaleUsd: String(v.wholesale_usd),
     retailArs: v.retail_price,
     wholesaleArs: v.wholesale_price,
     retailVerified: true,
@@ -202,18 +211,35 @@ const backend = createServer((req, res) => {
     );
   }
   if (pathname.endsWith("/store_exchange_public_v1"))
-    return reply({
-      id: uid,
-      rate: "1000",
-      status: "valid",
-      kind: "usdt",
-      roundArs: 1,
-      adjustment: 0,
-      sourceAt: stamp,
-      refreshSeconds: 900,
-    });
+    return reply(
+      missingRate
+        ? null
+        : {
+            id: uid,
+            rate: String(testRateCents / 100),
+            source: "usdt",
+            expiresAt: new Date(Date.now() + 900000).toISOString(),
+            status: "valid",
+            kind: "usdt",
+            roundArs: 1,
+            adjustment: 0,
+            sourceAt: stamp,
+            refreshSeconds: 900,
+          },
+    );
   if (/store_usd_prices_v1|store_public_price_verification_v1/.test(pathname))
-    return reply(prices);
+    return reply(
+      missingRate
+        ? prices.map((row) => ({
+            ...row,
+            rateId: null,
+            retailVerified: false,
+            wholesaleVerified: false,
+            retailArs: null,
+            wholesaleArs: null,
+          }))
+        : prices,
+    );
   if (pathname.endsWith("/wholesale_public_policy_v1"))
     return reply(confirmed ? { minAmountArs: 135000, minUnits: 6 } : null);
   if (pathname.endsWith("/wholesale_public_offers_v1"))
@@ -331,6 +357,9 @@ try {
         await page.screenshot({
           path: resolve(output, stage + "-" + screen + "-" + width + ".png"),
           animations: "disabled",
+          // Include a visible provenance label in exported images only.
+          style:
+            'html::after{content:"DEMO · DATOS SIMULADOS";position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;padding:3px 12px;background:#ffe18a;color:#102c50;font:bold 10px/16px Arial,sans-serif;letter-spacing:.06em;white-space:nowrap;border-radius:0 0 9px 9px;pointer-events:none}@media(max-width:900px){html::after{width:100%;text-align:center;border-radius:0}body::before{content:"";display:block;height:22px}.basket{top:22px}}',
         });
         if (!(await page.evaluate(() => !!window.axe)))
           await page.addScriptTag({ content: axe.source });
@@ -377,7 +406,23 @@ try {
           const prices = main.locator("[data-product-purchase]");
           await page.goto(base + "/checkout");
           await capture("checkout");
+          missingRate = true;
           await page.goto(base + "/");
+          await page
+            .getByText("Cotización a confirmar", { exact: true })
+            .first()
+            .waitFor();
+          assert.doesNotMatch(
+            await page.locator("header.shop-head").innerText(),
+            /\$|NaN/,
+          );
+          assert.doesNotMatch(await main.innerText(), /Aprox\.\s*\$/);
+          await capture("inicio-sin-cotizacion");
+          missingRate = false;
+          await page.goto(base + "/");
+          const ticker = page.locator("header.shop-head .exchange-ticker");
+          assert.match(await ticker.innerText(), /USDT comercial/);
+          assert.match(await ticker.innerText(), /1\.660,55/);
           await capture("inicio");
           if (width === 390) {
             const open = button("Abrir menú");
@@ -426,11 +471,11 @@ try {
           await capture("ficha");
           await button(/110 ml/, prices).click();
           assert.match(await prices.innerText(), /USD\s*40,00/);
-          assert.match(await prices.innerText(), /40\.000/);
+          assert.match(await prices.innerText(), /66\.422/);
           await capture("producto");
           await button(/Compra Mayorista/i, main).click();
           assert.match(await prices.innerText(), /USD\s*31,00/);
-          assert.match(await prices.innerText(), /31\.000/);
+          assert.match(await prices.innerText(), /51\.477/);
           await button(/Compra Minorista/i, main).click();
           await button("Agregar al carrito", prices).click();
           const basket = page.getByRole("dialog", { name: "Carrito" });
@@ -440,7 +485,10 @@ try {
           const bg = await basket
             .locator('a[href="/checkout"]')
             .evaluate((n) => getComputedStyle(n).backgroundColor);
-          assert.ok(["rgb(16, 44, 80)", "rgb(20, 85, 129)"].includes(bg), "checkout CTA must have an opaque navy or blue background");
+          assert.ok(
+            ["rgb(16, 44, 80)", "rgb(20, 85, 129)"].includes(bg),
+            "checkout CTA must have an opaque navy or blue background",
+          );
           await basket.locator('a[href="/checkout"]').click();
           await page.waitForURL(/checkout/);
           await main
@@ -474,7 +522,12 @@ try {
             .first()
             .waitFor();
           assert.match(await basket.innerText(), /6 unidades/);
-          assert.equal(await basket.locator('a[href*="variant="][href*="canal=mayorista"]').count(), 2);
+          assert.equal(
+            await basket
+              .locator('a[href*="variant="][href*="canal=mayorista"]')
+              .count(),
+            2,
+          );
           await capture("pedido-mayorista");
           await page.keyboard.press("Escape");
           await page.goto(base + "/producto/telefono-qa?canal=mayorista");
@@ -496,15 +549,13 @@ try {
           await capture("registro");
           await page.goto(base + "/login");
           await capture("login");
-          await page
-            .context()
-            .addCookies([
-              {
-                name: "sb-127-auth-token",
-                value: cookie("customer").split("=")[1],
-                url: base,
-              },
-            ]);
+          await page.context().addCookies([
+            {
+              name: "sb-127-auth-token",
+              value: cookie("customer").split("=")[1],
+              url: base,
+            },
+          ]);
           await page.goto(base + "/cuenta");
           await capture("cuenta");
           assert.equal(new URL(page.url()).pathname, "/cuenta");
@@ -524,6 +575,51 @@ try {
       await page.close();
     }
     if (stage === "despues") {
+      // Verify the full local sample, including the product excluded from wholesale.
+      const sample = await browser.newPage();
+      await sample.route("**/*", (r) =>
+        new URL(r.request().url()).hostname === "127.0.0.1"
+          ? r.continue()
+          : r.abort(),
+      );
+      await sample.addInitScript(() =>
+        localStorage.setItem("mya_analytics_consent", "denied"),
+      );
+      await sample.goto(base + "/catalogo");
+      assert.equal(
+        await sample.locator("[data-product-card]").count(),
+        products.length,
+      );
+      for (const product of products) {
+        const card = sample
+          .locator("[data-product-card]")
+          .filter({
+            has: sample.locator('a[href="/producto/' + product.slug + '"]'),
+          });
+        assert.equal(await card.count(), 1, product.slug);
+        assert.ok(
+          (await card.innerText()).includes(product.title),
+          product.slug,
+        );
+        const photo = card.locator("img").first();
+        await photo.scrollIntoViewIfNeeded();
+        await photo.evaluate((img) => img.decode());
+        assert.ok(
+          await photo.evaluate((img) => img.naturalWidth > 0),
+          product.slug,
+        );
+        const text = await card.locator("[data-product-price]").innerText();
+        assert.ok(
+          text.includes("USD " + product.retail_usd + ",00"),
+          product.slug,
+        );
+        assert.ok(
+          text.includes(product.retail_price.toLocaleString("es-AR")),
+          product.slug,
+        );
+      }
+      await sample.close();
+      console.log("Retail cards checked:", products.length);
       for (const cat of categories) {
         const r = await fetch(base + "/catalogo?category=" + cat.slug);
         const html = await r.text();

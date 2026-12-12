@@ -28,6 +28,8 @@ try{for(const width of [320,390,1440]){
  const ticker=page.locator('header span[title]');
  await expect(ticker).toHaveAttribute('title',/CriptoYa \+ Binance/);
  await expect(ticker).toHaveAttribute('title',/USDT comercial/);
+ await expect(ticker).toContainText('USDT comercial');
+ await expect(ticker).toContainText('1.660,55');
  await expect(ticker).not.toHaveAttribute('title',/DolarAPI/);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:resolve(folder,`${width}-usdt.png`),fullPage:true});
@@ -37,6 +39,19 @@ try{for(const width of [320,390,1440]){
  await page.goto(origin+'?stale');
  await expect(page.getByText('a revalidar',{exact:true})).toBeVisible();
  await expect(page.getByText(/cotización vencida/)).toBeVisible();
+ await expect(page.locator('header')).not.toContainText('1.660,55');
+ for (const input of ['?rate=0','?rate=NaN','?invalidDate']) {
+  await page.goto(origin+input);
+  await expect(page.locator('header')).toContainText('Cotización a confirmar');
+  await expect(page.locator('header')).not.toContainText(/NaN|ARS/);
+  await expect(page.locator('main')).toContainText('ARS a confirmar');
+ }
+ await page.goto(origin+'?expire');
+ await expect(ticker).toContainText('1.660,55');
+ await expect(page.locator('header')).toContainText('a revalidar');
+ await expect(page.locator('header')).not.toContainText('1.660,55');
+ await expect(page.locator('main')).toContainText('USD 40,00');
+ await expect(page.locator('main')).not.toContainText('66.422');
  expect(errors).toEqual([]);report.push({width,status:'passed',usdBase:'40',arsAt1660_55:66422,arsAt1700:68000});
  await page.close();
 }}finally{await browser.close();await new Promise(r=>server.close(r));}

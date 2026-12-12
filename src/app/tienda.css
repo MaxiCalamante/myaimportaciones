@@ -15,6 +15,7 @@
 .utility .mya-container, .mast, .mast-tools, .mast-tools > *, .channels, .channel, .category-toggle button, .shortcuts, .shop-action, .utility span:first-child { display:flex; align-items:center; }
 .utility .mya-container { min-height:32px; gap:22px; }
 .utility .mya-container > span:first-child { gap:8px; margin-right:auto; }
+.utility .exchange-ticker span { white-space:nowrap; }
 .utility .text-zinc-500 { color:#d3e4f1; }
 .utility a:hover, .mast-tools a:hover, .shortcuts a:hover { text-decoration:underline; text-underline-offset:5px; }
 .mast { gap:clamp(24px,5vw,80px); min-height:82px; }

@@ -19,6 +19,14 @@ La política se lee con `wholesale_public_policy_v1`. Cuando falta confirmación
 
 El layout comparte las lecturas de categorías públicas por render, separadas de las administrativas. Se mantiene el refresco de moneda al recuperar foco y por vigencia, sin un segundo refresco incondicional en cada navegación. El carrito vacío o exclusivamente minorista evita solicitar ofertas mayoristas. La búsqueda mayorista lleva a su propia grilla y evita sugerir precios minoristas. Se mantuvieron la lectura por lotes del catálogo mayorista y la paginación minorista. No se incorporaron videos, servicios, rastreo ni tareas programadas.
 
+## Revisión de la cotización
+
+Las imágenes de referencia anteriores al rediseño conservan el valor redondo de ARS 1.000 del simulador original. Las nuevas capturas llevan una marca de prueba y usan un ejemplo decimal compartido con el ensayo de USDT. Ninguna captura acredita una cotización en vivo. La marca se agrega solo al exportar evidencia con Playwright.
+
+La cabecera distingue USDT comercial del dólar de venta configurado. Lee el tipo y el valor de `store_exchange_public_v1`. Si falta una cotización utilizable o caduca con la pestaña abierta, deja de anunciar el importe y la ficha mantiene el precio base USD. No se cambió la configuración de moneda, el origen, la fórmula ni el redondeo comercial.
+
+[Inicio sin cotización en móvil](despues-inicio-sin-cotizacion-390.png) · [Inicio sin cotización en escritorio](despues-inicio-sin-cotizacion-1440.png)
+
 ## Evidencia visual
 
 Chromium local con datos simulados, sin cookies reales ni consentimiento publicitario. Los enlaces muestran las capturas originales de pantalla. La referencia proviene del build de la limpieza. En la comparación de checkout ambos carritos están vacíos. El recorrido con artículos está documentado aparte.
@@ -53,9 +61,10 @@ Chromium local con datos simulados, sin cookies reales ni consentimiento publici
 | `node scripts/verify-offline-catalog.mjs` | 20 solicitudes al entorno simulado y 0 externas o inesperadas. Catálogo, ficha, precio manual, stock, SKU, enlace, slug y fotos. |
 | `node scripts/verify-cart-checkout.mjs` | 390 y 1280 px. Cambio de cantidad, recuperación al recargar, mínimo calculado por el servidor y pedido de prueba. Cero solicitudes externas. |
 | `node scripts/verify-usd-pricing.mjs` | 375, 390 y 1280 px. USD, ARS, cotización y vencimiento, carrito, checkout e impresión. Transferencia y Mercado Pago simulados en memoria. |
-| `node scripts/verify-storefront-redesign.mjs <directorio-aislado> despues` | 26 estados entre 390 y 1440 px. Sin errores de navegador, llamadas externas del navegador ni desborde horizontal. Axe no detectó infracciones con las etiquetas WCAG 2 A, AA, 2.1 AA y 2.2 AA. Prueba de teclado con Enter, Escape y retorno de foco en el menú móvil. Se verificó el fondo del botón de compra. |
+| `node scripts/verify-storefront-redesign.mjs <directorio-aislado> despues` | 28 estados entre 390 y 1440 px. Se comprobaron las 9 tarjetas de la muestra local, sus títulos, imágenes decodificables, enlaces y precios en ambas monedas. Sin errores de navegador, llamadas externas del navegador ni desborde horizontal. Axe no detectó infracciones con las etiquetas WCAG 2 A, AA, 2.1 AA y 2.2 AA. Prueba de teclado con Enter, Escape y retorno de foco en el menú móvil. Se verificó el fondo del botón de compra. |
 | Rutas y errores | 9 categorías y subcategorías de prueba, incluidos `cremas`, `serums-ampollas`, `herramientas-electricas` y `maquinas-industriales-construccion` vacía. Categoría inexistente y página fuera de rango, alias histórico, seis rutas mayoristas, error de lectura y política sin confirmar. Ancho adicional en inicio, categoría vacía y mayorista a 320, 768 y 1280 px. |
-| Diferencias por canal | La variante de 110 ml mostró USD 40 y ARS 40.000 minoristas, USD 31 y ARS 31.000 mayoristas con el cambio simulado. El pedido mixto contó únicamente la línea mayorista para el mínimo de prueba de 6 unidades o ARS 135.000. Un teléfono excluido quedó fuera de la grilla y del selector mayorista. |
+| `node scripts/verify-usdt-exchange.mjs` | 320, 390 y 1440 px. Se ensayaron tasas ficticias de 1.660,55 y 1.700, cotización ausente, inválida, vencida y vencimiento con la página abierta. La base USD 40 se mantuvo en los dos escenarios de cambio. |
+| Diferencias por canal | La variante de 110 ml mostró USD 40 y ARS 66.422 minoristas, USD 31 y ARS 51.477 mayoristas con el cambio simulado. El pedido mixto contó únicamente la línea mayorista para el mínimo de prueba de 6 unidades o ARS 135.000. Un teléfono excluido quedó fuera de la grilla y del selector mayorista. |
 
 La ruta real de Next se probó hasta el checkout con productos. El envío definitivo del pedido pertenece a las pruebas con acciones sustituidas. Se revisaron visualmente las capturas. Quedan fuera de esta prueba lectores de pantalla, dispositivos físicos, credenciales reales, transportistas, proveedores, cobros y envíos de email.
 
