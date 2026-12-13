@@ -1,0 +1,324 @@
+[
+  {
+    "product": "T1",
+    "variant": "azul",
+    "sku": "T-A",
+    "category": "herramientas",
+    "identity": {
+      "brand": "Marca Demo",
+      "code": "T1azul",
+      "gtin": "",
+      "presentation": "kit",
+      "capacity": "18 V",
+      "color": "azul",
+      "kit": [
+        "taladro",
+        "batería",
+        "cargador"
+      ]
+    },
+    "links": [
+      {
+        "supplier": "TOTAL Oficial",
+        "ref": "DEMO-1"
+      }
+    ],
+    "own": 0,
+    "active": true,
+    "mode": "supplier",
+    "automatic": true,
+    "retail": "150.00",
+    "wholesale": "120.00",
+    "payments": [
+      "transferencia",
+      "mercado_pago"
+    ]
+  },
+  {
+    "product": "T1",
+    "variant": "rojo",
+    "sku": "T-R",
+    "category": "herramientas",
+    "identity": {
+      "brand": "Marca Demo",
+      "code": "T1rojo",
+      "gtin": "",
+      "presentation": "kit",
+      "capacity": "18 V",
+      "color": "rojo",
+      "kit": [
+        "taladro",
+        "batería",
+        "cargador"
+      ]
+    },
+    "links": [
+      {
+        "supplier": "TOTAL Oficial",
+        "ref": "DEMO-2"
+      }
+    ],
+    "own": 0,
+    "active": true,
+    "mode": "supplier",
+    "automatic": true,
+    "retail": "150.00",
+    "wholesale": "120.00",
+    "payments": [
+      "transferencia",
+      "mercado_pago"
+    ]
+  },
+  {
+    "product": "B1",
+    "variant": "",
+    "sku": "S-30",
+    "category": "cosmética",
+    "identity": {
+      "brand": "Marca Demo",
+      "code": "B1",
+      "gtin": "",
+      "presentation": "sérum",
+      "capacity": "30 ml",
+      "color": "incoloro",
+      "kit": []
+    },
+    "links": [
+      {
+        "supplier": "Atacado USA",
+        "ref": "DEMO-3"
+      },
+      {
+        "supplier": "Star Company",
+        "ref": "DEMO-4"
+      }
+    ],
+    "own": 0,
+    "active": true,
+    "mode": "supplier",
+    "automatic": true,
+    "retail": "150.00",
+    "wholesale": "120.00",
+    "payments": [
+      "transferencia",
+      "mercado_pago"
+    ]
+  },
+  {
+    "product": "B2",
+    "variant": "",
+    "sku": "P-50",
+    "category": "perfumería",
+    "identity": {
+      "brand": "Marca Demo",
+      "code": "B2",
+      "gtin": "",
+      "presentation": "EDP",
+      "capacity": "50 ml",
+      "color": "ámbar",
+      "kit": []
+    },
+    "links": [
+      {
+        "supplier": "Star Company",
+        "ref": "DEMO-5"
+      }
+    ],
+    "own": 2,
+    "active": true,
+    "mode": "supplier",
+    "automatic": true,
+    "retail": "150.00",
+    "wholesale": "120.00",
+    "payments": [
+      "transferencia",
+      "mercado_pago"
+    ]
+  },
+  {
+    "product": "B3",
+    "variant": "",
+    "sku": "P-75",
+    "category": "perfumería",
+    "identity": {
+      "brand": "Marca Demo",
+      "code": "B3",
+      "gtin": "",
+      "presentation": "EDP",
+      "capacity": "75 ml",
+      "color": "ámbar",
+      "kit": []
+    },
+    "links": [
+      {
+        "supplier": "Atacado USA",
+        "ref": "DEMO-6"
+      }
+    ],
+    "own": 0,
+    "active": true,
+    "mode": "supplier",
+    "automatic": true,
+    "retail": "150.00",
+    "wholesale": "120.00",
+    "payments": [
+      "transferencia",
+      "mercado_pago"
+    ]
+  },
+  {
+    "product": "B4",
+    "variant": "",
+    "sku": "P-100",
+    "category": "perfumería",
+    "identity": {
+      "brand": "Marca Demo",
+      "code": "B4",
+      "gtin": "",
+      "presentation": "EDT",
+      "capacity": "100 ml",
+      "color": "ámbar",
+      "kit": []
+    },
+    "links": [
+      {
+        "supplier": "Star Company",
+        "ref": "DEMO-7"
+      }
+    ],
+    "own": 0,
+    "active": false,
+    "mode": "supplier",
+    "automatic": true,
+    "retail": "150.00",
+    "wholesale": "120.00",
+    "payments": [
+      "transferencia",
+      "mercado_pago"
+    ]
+  },
+  {
+    "product": "E1",
+    "variant": "",
+    "sku": "E-1",
+    "category": "electrónica",
+    "identity": {
+      "brand": "Marca Demo",
+      "code": "E1",
+      "gtin": "",
+      "presentation": "teléfono",
+      "capacity": "128 GB",
+      "color": "negro",
+      "kit": []
+    },
+    "links": [
+      {
+        "supplier": "Atacado Connect",
+        "ref": "DEMO-8"
+      }
+    ],
+    "own": 0,
+    "active": true,
+    "mode": "supplier",
+    "automatic": true,
+    "retail": "150.00",
+    "wholesale": "120.00",
+    "payments": [
+      "transferencia",
+      "mercado_pago"
+    ]
+  },
+  {
+    "product": "E2",
+    "variant": "",
+    "sku": "E-2",
+    "category": "electrónica",
+    "identity": {
+      "brand": "Marca Demo",
+      "code": "E2",
+      "gtin": "",
+      "presentation": "teléfono",
+      "capacity": "256 GB",
+      "color": "negro",
+      "kit": []
+    },
+    "links": [
+      {
+        "supplier": "Atacado Connect",
+        "ref": "DEMO-9"
+      }
+    ],
+    "own": 0,
+    "active": true,
+    "mode": "supplier",
+    "automatic": true,
+    "retail": "150.00",
+    "wholesale": "120.00",
+    "payments": [
+      "transferencia",
+      "mercado_pago"
+    ]
+  },
+  {
+    "product": "E3",
+    "variant": "",
+    "sku": "DUP",
+    "category": "electrónica",
+    "identity": {
+      "brand": "Marca Demo",
+      "code": "E3",
+      "gtin": "",
+      "presentation": "tablet",
+      "capacity": "64 GB",
+      "color": "gris",
+      "kit": []
+    },
+    "links": [
+      {
+        "supplier": "Atacado Connect",
+        "ref": "DEMO-10"
+      }
+    ],
+    "own": 0,
+    "active": true,
+    "mode": "supplier",
+    "automatic": true,
+    "retail": "150.00",
+    "wholesale": "120.00",
+    "payments": [
+      "transferencia",
+      "mercado_pago"
+    ]
+  },
+  {
+    "product": "E4",
+    "variant": "",
+    "sku": "DUP",
+    "category": "electrónica",
+    "identity": {
+      "brand": "Marca Demo",
+      "code": "E4",
+      "gtin": "",
+      "presentation": "tablet",
+      "capacity": "64 GB",
+      "color": "gris",
+      "kit": []
+    },
+    "links": [
+      {
+        "supplier": "Atacado Connect",
+        "ref": "DEMO-11"
+      }
+    ],
+    "own": 0,
+    "active": true,
+    "mode": "supplier",
+    "automatic": true,
+    "retail": "150.00",
+    "wholesale": "120.00",
+    "payments": [
+      "transferencia",
+      "mercado_pago"
+    ]
+  }
+]
