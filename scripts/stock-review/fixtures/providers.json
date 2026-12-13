@@ -1,0 +1,251 @@
+{
+  "observations": [
+    {
+      "supplier": "TOTAL Oficial",
+      "ref": "DEMO-1",
+      "signal": "stock_confirmado",
+      "evidence": "Simulación DEMO-1 / stock_confirmado",
+      "checkedAt": "@consulta",
+      "validUntil": "@vence",
+      "identity": {
+        "brand": "Marca Demo",
+        "code": "T1azul",
+        "gtin": "",
+        "presentation": "kit",
+        "capacity": "18 V",
+        "color": "azul",
+        "kit": [
+          "taladro",
+          "batería",
+          "cargador"
+        ]
+      },
+      "charged": true,
+      "includesVAT": true,
+      "cost": {
+        "status": "COSTO_VERIFICADO",
+        "document": "Factura simulada con IVA incluido",
+        "currency": "USD",
+        "origin": "80",
+        "checkedAt": "@consulta",
+        "fxAt": "@consulta",
+        "fxSource": "Factura ficticia USD",
+        "unitsPerUsd": "1",
+        "settlementBasis": "usd",
+        "settlementDocument": "Pago ficticio en USD",
+        "costsComplete": true,
+        "identityVerified": true,
+        "accountingConfirmed": true,
+        "accountingBasis": "gross_no_vat",
+        "carrier": {
+          "kind": "percent",
+          "percent": "10",
+          "confirmed": true,
+          "reduced": false,
+          "document": "Pasador simulado",
+          "validUntil": "@vence"
+        },
+        "components": [
+          {
+            "id": "envio",
+            "group": "acquisition",
+            "amountUsd": "12",
+            "document": "Flete ficticio por unidad"
+          }
+        ]
+      }
+    },
+    {
+      "supplier": "TOTAL Oficial",
+      "ref": "DEMO-2",
+      "signal": "agotado_confirmado",
+      "evidence": "Simulación DEMO-2 / agotado_confirmado",
+      "checkedAt": "@consulta",
+      "validUntil": "@vence",
+      "identity": {
+        "brand": "Marca Demo",
+        "code": "T1rojo",
+        "gtin": "",
+        "presentation": "kit",
+        "capacity": "18 V",
+        "color": "rojo",
+        "kit": [
+          "taladro",
+          "batería",
+          "cargador"
+        ]
+      }
+    },
+    {
+      "supplier": "Atacado USA",
+      "ref": "DEMO-3",
+      "signal": "agotado_confirmado",
+      "evidence": "Simulación DEMO-3 / agotado_confirmado",
+      "checkedAt": "@consulta",
+      "validUntil": "@vence",
+      "identity": {
+        "brand": "Marca Demo",
+        "code": "B1",
+        "gtin": "",
+        "presentation": "sérum",
+        "capacity": "30 ml",
+        "color": "incoloro",
+        "kit": []
+      }
+    },
+    {
+      "supplier": "Star Company",
+      "ref": "DEMO-4",
+      "signal": "stock_confirmado",
+      "evidence": "Simulación DEMO-4 / stock_confirmado",
+      "checkedAt": "@consulta",
+      "validUntil": "@vence",
+      "identity": {
+        "brand": "Marca Demo",
+        "code": "B1",
+        "gtin": "",
+        "presentation": "sérum",
+        "capacity": "30 ml",
+        "color": "incoloro",
+        "kit": []
+      }
+    },
+    {
+      "supplier": "Star Company",
+      "ref": "DEMO-5",
+      "signal": "baja_explícita",
+      "evidence": "Simulación DEMO-5 / baja_explícita",
+      "checkedAt": "@consulta",
+      "validUntil": "@vence",
+      "identity": {
+        "brand": "Marca Demo",
+        "code": "B2",
+        "gtin": "",
+        "presentation": "EDP",
+        "capacity": "50 ml",
+        "color": "ámbar",
+        "kit": []
+      }
+    },
+    {
+      "supplier": "Atacado USA",
+      "ref": "DEMO-6",
+      "signal": "404",
+      "evidence": "Simulación DEMO-6 / 404",
+      "checkedAt": "@consulta",
+      "validUntil": "@vence"
+    },
+    {
+      "supplier": "Star Company",
+      "ref": "DEMO-7",
+      "signal": "stock_confirmado",
+      "evidence": "Simulación DEMO-7 / stock_confirmado",
+      "checkedAt": "@consulta",
+      "validUntil": "@vence",
+      "identity": {
+        "brand": "Marca Demo",
+        "code": "B4",
+        "gtin": "",
+        "presentation": "EDT",
+        "capacity": "100 ml",
+        "color": "ámbar",
+        "kit": []
+      }
+    },
+    {
+      "supplier": "Atacado Connect",
+      "ref": "DEMO-8",
+      "signal": "timeout",
+      "evidence": "Simulación DEMO-8 / timeout",
+      "checkedAt": "@consulta",
+      "validUntil": "@vence"
+    },
+    {
+      "supplier": "Atacado Connect",
+      "ref": "DEMO-9",
+      "signal": "stock_confirmado",
+      "evidence": "Simulación DEMO-9 / stock_confirmado",
+      "checkedAt": "@consulta",
+      "validUntil": "@vence",
+      "identity": {
+        "brand": "Marca Demo",
+        "code": "E2",
+        "gtin": "",
+        "presentation": "teléfono",
+        "capacity": "128 GB",
+        "color": "negro",
+        "kit": []
+      }
+    },
+    {
+      "supplier": "Atacado Connect",
+      "ref": "DEMO-10",
+      "signal": "stock_confirmado",
+      "evidence": "Simulación DEMO-10 / stock_confirmado",
+      "checkedAt": "@consulta",
+      "validUntil": "@vence",
+      "identity": {
+        "brand": "Marca Demo",
+        "code": "E3",
+        "gtin": "",
+        "presentation": "tablet",
+        "capacity": "64 GB",
+        "color": "gris",
+        "kit": []
+      }
+    },
+    {
+      "supplier": "Atacado Connect",
+      "ref": "DEMO-11",
+      "signal": "stock_confirmado",
+      "evidence": "Simulación DEMO-11 / stock_confirmado",
+      "checkedAt": "@consulta",
+      "validUntil": "@vence",
+      "identity": {
+        "brand": "Marca Demo",
+        "code": "E4",
+        "gtin": "",
+        "presentation": "tablet",
+        "capacity": "64 GB",
+        "color": "gris",
+        "kit": []
+      }
+    }
+  ],
+  "methods": {
+    "transferencia": {
+      "confirmed": true,
+      "rounding": "exact",
+      "document": "Tarifa simulada",
+      "validUntil": "@vence",
+      "tiers": [
+        {
+          "minUsd": "0",
+          "maxUsd": null,
+          "percentGross": "0",
+          "percentNet": "0",
+          "fixedUsd": "0",
+          "fixedArs": "0"
+        }
+      ]
+    },
+    "mercado_pago": {
+      "confirmed": true,
+      "rounding": "exact",
+      "document": "Tarifa simulada",
+      "validUntil": "@vence",
+      "tiers": [
+        {
+          "minUsd": "0",
+          "maxUsd": null,
+          "percentGross": "5",
+          "percentNet": "0",
+          "fixedUsd": "2",
+          "fixedArs": "0"
+        }
+      ]
+    }
+  },
+  "publicRate": "1500",
+  "rateValidUntil": "@vence"
+}
