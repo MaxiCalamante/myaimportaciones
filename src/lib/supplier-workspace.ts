@@ -50,9 +50,23 @@ async function readTrackingWorkspace(db: SupabaseClient): Promise<TrackingWorksp
   };
 }
 
-export interface WorkspaceProduct { id: string; title: string; brand: string; model: string; sku: string; retail_price: number; stock: number; fulfillment_mode: string; supplier_available: boolean; has_variants?: boolean; category_id?: string }
+interface SupplyState {
+  is_active: boolean | null;
+  commercial_status: string | null;
+  stock_verified_at: string | null;
+}
+
+export interface WorkspaceProduct extends SupplyState {
+  specifications: Record<string, string> | null;
+  source_url: string | null;
+  deleted: boolean;
+  own_stock: number | null;
+  id: string; title: string; brand: string; model: string; sku: string; retail_price: number; stock: number; fulfillment_mode: string; supplier_available: boolean; has_variants?: boolean; category_id?: string }
 export interface WorkspaceCategory { id: string; name: string; slug: string }
-export interface WorkspaceVariant { id: string; product_id: string; title: string; sku: string | null; retail_price: number; options: Record<string, string> }
+export interface WorkspaceVariant extends SupplyState {
+  stock: number | null;
+  fulfillment_mode: string | null;
+  id: string; product_id: string; title: string; sku: string | null; retail_price: number; options: Record<string, string> }
 export interface CrosslinkWorkspace {
   jobs: Array<{ id: string; supplier_id: string; kind: string; query: string; source_url: string; product_ids: string[]; state: string; last_success_at: string | null; last_error: string | null; report: { seen?: number; linked?: number; complete?: boolean } }>;
   decisions: Array<{ id: string; offer_id: string; product_id: string | null; variant_id: string | null; status: string; method: string | null; reason: string; created_at: string }>;
@@ -78,7 +92,7 @@ export async function readSupplierWorkspace() {
     readAllPages<SupplierOffer>((from, to) => db.from("supplier_offers").select("*").order("id").range(from, to)),
     readAllPages<Record<string, unknown>>((from, to) => readAdminProducts(db, { from, size: to - from + 1 })),
     readAllPages<ProductCost>((from, to) => db.from("product_costs").select("*").order("product_id").range(from, to)),
-    readAllPages<WorkspaceVariant>((from, to) => db.from("product_variants").select("id,product_id,title,sku,retail_price,options").order("id").range(from, to)),
+    readAllPages<WorkspaceVariant>((from, to) => db.from("product_variants").select("id,product_id,title,sku,retail_price,options,stock,stock_verified_at,is_active,commercial_status,fulfillment_mode").order("id").range(from, to)),
     readSupplierHistory(db),
     readTrackingWorkspace(db),
     readCrosslinkWorkspace(db),
@@ -99,6 +113,13 @@ export async function readSupplierWorkspace() {
       brand: String(p.brand ?? ""),
       model: String(p.model ?? ""),
       sku: String(p.sku ?? ""),
+      is_active: typeof p.is_active === "boolean" ? p.is_active : null,
+      commercial_status: typeof p.commercial_status === "string" ? p.commercial_status : null,
+      stock_verified_at: typeof p.stock_verified_at === "string" ? p.stock_verified_at : null,
+      own_stock: typeof p.stock === "number" ? p.stock : null,
+      source_url: typeof p.source_url === "string" ? p.source_url : null,
+      deleted: !!p.deleted_at,
+      specifications: (p.specifications ?? null) as Record<string, string> | null,
       retail_price: Number(p.retail_price),
       stock: Number(p.stock),
       fulfillment_mode: String(p.fulfillment_mode),

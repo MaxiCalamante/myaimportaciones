@@ -10,6 +10,7 @@ import { approveImportPurchaseAction, configureSupplierQueryAction, importOffers
 import { formatCurrency } from "@/lib/format";
 import { SupplierAutomationPanel } from "./supplier-automation-panel";
 import { SupplierProductLinks } from "./supplier-product-links";
+import { privateCatalog } from "@/lib/supplier-catalog-export";
 import { evaluateCommercialMargin } from "@/lib/supplier-commercial";
 
 const field = "min-h-11 w-full min-w-0 rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900";
@@ -101,7 +102,17 @@ export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
         onClick={() => setTab(t)} className={tab === t ? button : secondary}>{t}</button>)}
     </nav>
     <div role="status" aria-live="polite" className={message ? "break-words rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950" : "sr-only"}>{pending ? "Procesando…" : message}</div>
-    {tab==='Productos y proveedores'&&<SupplierProductLinks data={data}/>}
+    {tab === "Productos y proveedores" && <>
+      <button type="button" className={secondary} onClick={() => {
+        const blob = new Blob([JSON.stringify(privateCatalog(data))], { type: "application/json" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "mya-catalogo-privado.json";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }}>Descargar catálogo privado para cruce</button>
+      <SupplierProductLinks data={data} />
+    </>}
     {tab==='Seguimiento'&&<SupplierAutomationPanel data={data}/>}
 
     {tab === "Proveedores" && <>
