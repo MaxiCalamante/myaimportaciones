@@ -10,7 +10,7 @@ node --import tsx --test tests/stock-review.test.ts tests/profitability.test.ts
 
 La prueba lee [MYA](fixtures/mya.json) y [observaciones y tarifas](fixtures/providers.json). Genera un CSV UTF-8 en un directorio nuevo de `scratch/suppliers-private/`, ignorado por Git y Vercel. En Linux el archivo tiene modo 0600. [Ejemplo versionado](fixtures/example.csv). Todos los importes, identificadores, documentos y observaciones son ficticios. No poner datos reales en los fixtures. El ejecutable solo admite esta simulación. No consulta servicios, no carga variables de entorno, no programa tareas y no guarda cambios en MYA.
 
-## Qué se pudo comprobar el 13/12/2026 UTC
+## Primera etapa · acceso a portadas el 13/12/2026 UTC
 
 Una solicitud HEAD a cada portada pública, sin seguir redirecciones, sin autenticación ni extracción de contenido. No se contó con un listado autorizado y vigente vinculado a SKU reales. **Stock y costo reales no verificables en las cuatro fuentes**. Los códigos HTTP solo describen el acceso a la portada.
 
@@ -37,11 +37,23 @@ Una solicitud HEAD a cada portada pública, sin seguir redirecciones, sin autent
 
 **Compras y pasador.** El enlace lleva a `/admin/proveedores/inteligencia`. La página espera `readSupplierWorkspace()`. Primero `getAdminClient()` comprueba sesión y rol de administrador. Si la consulta de proveedores activos devuelve 42703 o PGRST204, la función devuelve null y la página muestra el aviso de migración. Es compatible con columnas faltantes o una diferencia en la caché del esquema. Ese mensaje por sí solo no prueba que falte aplicar una migración.
 
-Otros errores de esa consulta lanzan una excepción. Después, una falla de las lecturas paginadas de ofertas, productos, costos, variantes o descubrimiento puede rechazar el Promise.all con el mensaje genérico de catálogo. También pueden fallar historial, auditoría de vínculos o seguimiento. Si falta la tabla de configuración de seguimiento (42P01 o PGRST205) solo se devuelve null para ese módulo. La ruta no necesita activar el rastreador. Sin una sesión administrativa de prueba y el error de la consulta no se pudo identificar qué rama ocurrió en la instalación del dueño.
+**Falla reproducida en 1d3eaf8.** El mensaje «No se pudo completar el historial de proveedores» solo se emitía al fallar una de las cinco lecturas siguientes. El bucle descartaba la tabla y el código antes de lanzar la excepción que impedía renderizar la sección. Con respuestas sintéticas 57014, cada consulta por separado produjo el mismo mensaje. No se puede deducir del registro original cuál falló ni concluir que haya un permiso, un timeout o una migración pendiente.
+
+| Tabla | Orden descendente y límite | Si falla |
+|---|---|---|
+| import_cost_policies | created_at, 100 | Sin simulador ni edición de tarifas. Los costos dependientes quedan pendientes. |
+| import_simulations | created_at, 50 | Sin lista de simulaciones ni mensaje de lista vacía. |
+| supplier_proposals | created_at, 200 | Sin propuestas ni mensaje de lista vacía. |
+| import_purchases | approved_at, 50 | No se permite registrar una compra sin conocer las aprobaciones anteriores. |
+| supplier_observations | recorded_at, 100 | Sin detalle de consultas y cambios. |
+
+El arreglo en `src/lib/supplier-history.ts` diferencia null por error de una lista vacía exitosa. Pide solo las columnas usadas y comunica la sección, tabla y código. Se mantienen el control de administrador y los errores de las lecturas principales. También se evita acceder a la configuración de la primera tarifa si falta. La lectura del seguimiento no requiere activar el rastreador.
 
 **Editor USD.** En `src/app/admin/moneda/page.tsx` y `src/components/admin/money-product-editor.tsx`, la fila de `product_usd_prices` tiene `retail_usd` y `wholesale_usd` independientes por producto y variante. Los campos históricos ARS son respaldo. Los perfiles llegan por `store_profitability_workspace_v2`. Si falla esa RPC el editor puede recibir una lista vacía. La previsualización de `actions.ts` llama por separado a `store_review_product_prices_v2`. En `20261106213412_usd_profitability_integration.sql` la búsqueda exige el mismo producto y compara la variante con IS NOT DISTINCT FROM. Si no hay fila en `store_profitability_profiles` devuelve «Exact verified cost profile missing». Ni el perfil del padre ni un registro de `product_costs` satisfacen esa consulta. Cuando existe perfil se validan además la oferta vinculada si corresponde, identidad, costo, disponibilidad, fechas, cotización y tarifas. El desglose privado y la edición de precio son operaciones separadas.
 
-**Para aislar la falla localmente**, usar un entorno de prueba aislado con administrador y datos sintéticos. Comparar la revisión local con la base indicada. No se conocen cambios fuera de GitHub.
+### Reproducción local segura
 
-1. Abrir la ruta del panel y distinguir aviso de migración, error de autorización o excepción. En el servidor local identificar consulta, página y código de error sin registrar datos privados. Revisar columnas, permisos, RLS, caché y migraciones locales de proveedores, seguimiento y vínculos según la consulta fallida.
-2. En `/admin/moneda` comparar la lectura del workspace y la revisión de una variante con y sin perfil exacto, usando solo la previsualización. Verificar también una variante hermana y el padre. Revisar el motivo de la RPC y la vigencia de la oferta y los cargos. No guardar, omitir validaciones ni usar el editor ARS.
+1. Con Node 24 y dependencias instaladas, ejecutar `node --import tsx --test tests/supplier-history.test.ts`. La prueba usa el constructor PostgREST con transporte simulado, sin servidor ni credenciales. Inyecta un error por tabla y también verifica el render inicial con las cinco caídas. Los avisos 57014, 42501 y SIN_RESPUESTA del test son intencionales.
+2. Para investigar la instalación local, comparar primero `git status --short` y `git rev-parse HEAD` con la rama del PR. No se conocen cambios fuera de GitHub. **localhost no aísla Supabase**. Solo abrir la app si ya existe una instancia descartable con datos sintéticos y administrador de prueba. Comprobar en un entorno aislado que el destino efectivo de Next en `NEXT_PUBLIC_SUPABASE_URL` sea el servicio local descartable, con credenciales de ese entorno y sin salida a producción. No imprimir variables ni copiar archivos de secretos. Si no se puede asegurar, detenerse en el paso 1.
+3. Reiniciar la app aislada y abrir `/admin/proveedores/inteligencia` sin ejecutar acciones. Ante una falla, esperar «Historial parcial. Recargá para volver a intentar.» y, por ejemplo, «No se pudo cargar «Consultas y cambios» (supplier_observations · 57014).». En la consola del servidor se verá `Historial de proveedores supplier_observations 57014`. Registrar solo tabla y código. Si no falla, el incidente original sigue sin atribución.
+4. Para 57014 revisar cancelación o límite de tiempo y el plan de la lectura indicada. Para 42501 revisar permisos del rol sin modificar RLS. Para 42703 o PGRST204 contrastar las columnas seleccionadas con el esquema y la caché local. SIN_RESPUESTA requiere comprobar transporte y disponibilidad del servicio. Para el perfil USD usar únicamente la previsualización con un producto y sus variantes en ese entorno, sin guardar ni usar el editor ARS.

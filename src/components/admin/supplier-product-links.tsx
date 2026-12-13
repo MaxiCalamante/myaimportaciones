@@ -18,7 +18,7 @@ export function SupplierProductLinks({data}:{data:SupplierWorkspaceData}){
  const product=data.products.find(p=>p.id===productId),variants=data.variants.filter(v=>v.product_id===productId);
  const linked=(data.offers as TrackedOffer[]).filter(o=>o.product_id===productId&&(o.variant_id??'')===variantId);
  const at=data.automation?Date.parse(data.automation.snapshotAt):undefined;
- const policy=data.policies[0]?.config,fx=data.automation?.config.acquisitionArsPerUsd??0;
+ const policy=data.policies?.[0]?.config,fx=data.automation?.config.acquisitionArsPerUsd??0;
  const total=(o:TrackedOffer)=>{
   const supplier=data.suppliers.find(s=>s.id===o.supplier_id);if(!supplier||!policy||!offerEvidence(o,supplier,at).usable||o.evidence?.costScope==='supplier_quote_inclusions_unconfirmed'||!o.origin_cost||o.currency!=='USD')return null;
   try{const inches=Number(o.title.match(/\b(\d{2,3})\s*(?:pulgadas|polegadas|["″])/i)?.[1])||undefined;

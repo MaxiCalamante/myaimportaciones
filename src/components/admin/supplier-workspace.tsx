@@ -29,9 +29,13 @@ export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
   const [message, setMessage] = useState("");
   const [input, setInput] = useState<ImportInput>(emptyInput);
   const [title, setTitle] = useState("");
-  const [policyId, setPolicyId] = useState(data.policies[0]?.id ?? "");
-  const activePolicy = data.policies.find(p => p.id === policyId);
-  const [policy, setPolicy] = useState<ImportPolicy>(data.policies[0].config);
+  const [policyId, setPolicyId] = useState(data.policies?.[0]?.id ?? "");
+  const activePolicy = data.policies?.find(p => p.id === policyId);
+  const [draft, setDraft] = useState<ImportPolicy>();
+  const policy = data.policies?.length ? draft ?? data.policies[0].config : undefined;
+  function setPolicy(update: (current: ImportPolicy) => ImportPolicy) {
+    if (policy) setDraft(update(policy));
+  }
   const [query, setQuery] = useState("");
   const [supplierFilter, setSupplierFilter] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
@@ -86,7 +90,16 @@ export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
   }).sort((a, b) => Number(b.evidence.usable) - Number(a.evidence.usable) || (a.result?.landedArs ?? Infinity) - (b.result?.landedArs ?? Infinity)), [data, supplierFilter, categoryFilter, query, activePolicy, fx, unitsPerUsd, extra, input.targetMargin]);
 
   return <div className="min-w-0 space-y-6">
-    <nav aria-label="Herramientas de proveedores" className="flex flex-wrap gap-2">{tabs.map(t => <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => setTab(t)} className={tab === t ? button : secondary}>{t}</button>)}</nav>
+    {data.historyIssues.length > 0 && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
+      <strong>Historial parcial. Recargá para volver a intentar.</strong>
+      {data.historyIssues.map(issue => <p key={issue}>{issue}</p>)}
+    </div>}
+    {data.policies?.length === 0 && <p role="status">No hay tarifas registradas. Simulación y edición de tarifas deshabilitadas.</p>}
+    <nav aria-label="Herramientas de proveedores" className="flex flex-wrap gap-2">
+      {tabs.map(t => <button key={t} aria-current={tab === t ? "page" : undefined}
+        disabled={!policy && (t === "Simulador" || t === "Pasador y logística")}
+        onClick={() => setTab(t)} className={tab === t ? button : secondary}>{t}</button>)}
+    </nav>
     <div role="status" aria-live="polite" className={message ? "break-words rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950" : "sr-only"}>{pending ? "Procesando…" : message}</div>
     {tab==='Productos y proveedores'&&<SupplierProductLinks data={data}/>}
     {tab==='Seguimiento'&&<SupplierAutomationPanel data={data}/>}
@@ -187,9 +200,9 @@ export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
       </details>
     </>}
 
-    {tab === "Simulador" && <>
+    {tab === "Simulador" && policy && <>
       <div className="grid gap-3 sm:grid-cols-3"><Field label="Nombre de simulación"><input className={field} value={title} onChange={e => setTitle(e.target.value)} placeholder="Compra para revisar" maxLength={200} /></Field>
-        <Field label="Versión de tarifas"><select className={field} value={policyId} onChange={e => setPolicyId(e.target.value)}>{data.policies.map(p => <option key={p.id} value={p.id}>{p.config.effectiveFrom} · {p.created_at}</option>)}</select></Field>
+        <Field label="Versión de tarifas"><select className={field} value={policyId} onChange={e => setPolicyId(e.target.value)}>{data.policies?.map(p => <option key={p.id} value={p.id}>{p.config.effectiveFrom} · {p.created_at}</option>)}</select></Field>
         <div>
           <Field label="Margen objetivo sobre venta (%)"><input className={field} type="number" min="0" max="99" value={input.targetMargin} onChange={e => setInput(i => ({ ...i, targetMargin: Number(e.target.value) }))} /></Field>
           <div className="flex flex-wrap items-center gap-1.5 pt-1.5">
@@ -263,7 +276,7 @@ export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
       <button className={button} disabled={pending || !calculation.value || !title.trim()} onClick={() => act(async () => { await saveImportSimulationAction(title, input, policyId); }, "Simulación guardada. Revisala en Historial; no modifica stock ni realiza una compra.")}>Guardar simulación</button>
     </>}
 
-    {tab === "Pasador y logística" && <section className="rounded-2xl border bg-white p-5 space-y-4">
+    {tab === "Pasador y logística" && policy && <section className="rounded-2xl border bg-white p-5 space-y-4">
       <h2 className="text-lg font-bold">Nueva versión de tarifas</h2><p className="text-sm text-zinc-600">Cada guardado conserva la versión anterior. La cotización ARS 1.600 fue informada el 16/10/2026; actualizá sólo con lo informado por el pasador. No acredita tributos ni transporte nacional.</p>
       <form className="space-y-4" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); act(() => saveImportPolicyAction(policy, f.get("confirmed_change") === "on"), "Nueva versión de tarifas guardada. Seleccionala en el simulador."); }}>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -287,24 +300,24 @@ export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
     {(tab === "Precios y stock" || tab === "Nuevos productos") && <section className="space-y-4">
       <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">Aprobar aquí registra la revisión privada. La aplicación al catálogo se realiza desde el editor existente, con su propia confirmación. Los borradores no se publican automáticamente.</p>
       <Link href="/admin/costos" className="inline-block text-sm text-sky-800 underline">Abrir revisión de costos y precios MYA</Link>
-      {data.proposals.filter(p => tab === "Nuevos productos" ? p.kind === "new_candidate" && !p.after_value.product_id : p.kind !== "new_candidate" || !!p.after_value.product_id).map(p => <article key={p.id} className="rounded-2xl border bg-white p-5 space-y-3"><h2 className="font-bold">{p.after_value.title ?? data.offers.find(o => o.id === p.offer_id)?.title ?? "Oferta"}</h2><p className="text-sm">{p.kind} · {p.status} · {p.created_at}</p>
+      {data.proposals?.filter(p => tab === "Nuevos productos" ? p.kind === "new_candidate" && !p.after_value.product_id : p.kind !== "new_candidate" || !!p.after_value.product_id).map(p => <article key={p.id} className="rounded-2xl border bg-white p-5 space-y-3"><h2 className="font-bold">{p.after_value.title ?? data.offers.find(o => o.id === p.offer_id)?.title ?? "Oferta"}</h2><p className="text-sm">{p.kind} · {p.status} · {p.created_at}</p>
         <div className="grid gap-3 sm:grid-cols-2"><div className="text-sm"><strong>Anterior</strong><p>{p.before_value?.origin_cost ?? "Sin costo"} {p.before_value?.currency} · {p.before_value?.availability ?? "Sin evidencia"}</p></div><div className="text-sm"><strong>Propuesto</strong><p>{p.after_value.origin_cost ?? "Sin costo"} {p.after_value.currency} · {p.after_value.availability ?? "Revisión requerida"}</p><p className="break-words">{p.after_value.variant_key}</p></div></div>
         {p.status === "pending" && <div className="flex flex-wrap gap-2"><button className={button} disabled={pending} onClick={() => act(() => reviewSupplierProposalAction(p.id, "approved"), "Revisión aprobada; catálogo sin cambios.")}>Aprobar revisión</button><button className={secondary} disabled={pending} onClick={() => act(() => reviewSupplierProposalAction(p.id, "rejected"), "Propuesta rechazada.")}>Rechazar</button></div>}
       </article>)}
-      {!data.proposals.length && <p className="text-sm text-zinc-600">Todavía no hay propuestas. Se generan a partir de ofertas y consultas registradas.</p>}
+      {data.proposals?.length === 0 && <p className="text-sm text-zinc-600">Todavía no hay propuestas. Se generan a partir de ofertas y consultas registradas.</p>}
     </section>}
 
     {tab === "Historial" && <div className="space-y-5">
       <h2 className="text-lg font-bold">Simulaciones guardadas (últimas 50)</h2>
-      <div className="grid gap-4 md:grid-cols-2">{data.simulations.map(s => <article key={s.id} className="min-w-0 rounded-2xl border bg-white p-5 space-y-3"><h3 className="font-bold">{s.title}</h3><p className="text-xs text-zinc-600">{s.created_at} · Tarifa {data.policies.find(p => p.id === s.policy_id)?.config.effectiveFrom ?? s.policy_id}</p><p className="text-sm">Mercadería USD {s.result.goodsUsd} · Pasador USD {s.result.carrierUsd ?? "Pendiente"} · Total <Amount value={s.result.totalArs} /></p>{s.result.warnings.map(w => <p key={w} className="text-xs text-amber-900">{w}</p>)}
-        <button className={secondary} onClick={() => { setTitle(`${s.title} (revisión)`); setInput(s.input); setPolicyId(s.policy_id); setTab("Simulador"); }}>Abrir copia para comparar</button>
-        {data.purchases.some(p => p.simulation_id === s.id) ? <p className="text-sm font-semibold text-emerald-800">Compra registrada administrativamente</p> : <form className="space-y-3" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); act(() => approveImportPurchaseAction(s.id, String(f.get("notes")), f.get("approved") === "on"), "Compra registrada administrativamente. No se realizó ningún encargo, pago ni ingreso de stock."); }}>
+      <div className="grid gap-4 md:grid-cols-2">{data.simulations?.map(s => <article key={s.id} className="min-w-0 rounded-2xl border bg-white p-5 space-y-3"><h3 className="font-bold">{s.title}</h3><p className="text-xs text-zinc-600">{s.created_at} · Tarifa {data.policies?.find(p => p.id === s.policy_id)?.config.effectiveFrom ?? s.policy_id}</p><p className="text-sm">Mercadería USD {s.result.goodsUsd} · Pasador USD {s.result.carrierUsd ?? "Pendiente"} · Total <Amount value={s.result.totalArs} /></p>{s.result.warnings.map(w => <p key={w} className="text-xs text-amber-900">{w}</p>)}
+        <button className={secondary} disabled={!policy} onClick={() => { setTitle(`${s.title} (revisión)`); setInput(s.input); setPolicyId(s.policy_id); setTab("Simulador"); }}>Abrir copia para comparar</button>
+        {data.purchases === null ? <p>Registro de compras no disponible. Aprobación deshabilitada.</p> : data.purchases.some(p => p.simulation_id === s.id) ? <p className="text-sm font-semibold text-emerald-800">Compra registrada administrativamente</p> : <form className="space-y-3" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); act(() => approveImportPurchaseAction(s.id, String(f.get("notes")), f.get("approved") === "on"), "Compra registrada administrativamente. No se realizó ningún encargo, pago ni ingreso de stock."); }}>
           <Field label="Referencia de aprobación / observaciones"><input className={field} name="notes" required maxLength={2000} /></Field><label className="flex gap-2 text-xs"><input type="checkbox" name="approved" required />Apruebo convertir esta simulación en registro administrativo de compra.</label><button className={button} disabled={pending || !s.result.approvable}>Registrar compra aprobada</button>
         </form>}
       </article>)}</div>
-      {!data.simulations.length && <p className="text-sm text-zinc-600">Sin simulaciones guardadas.</p>}
-      <details className="rounded-2xl border bg-white p-5"><summary className="cursor-pointer font-semibold">Versiones de tarifas (últimas 100)</summary>{data.policies.map(p => <p key={p.id} className="mt-3 break-words text-sm">{p.created_at} · {p.config.generalPercent}% / {p.config.volumePercent}% · USD/ARS pasador {p.config.carrierArsPerUsd} ({p.config.carrierFxDate}) · {p.config.notes}</p>)}</details>
-      <details className="rounded-2xl border bg-white p-5"><summary className="cursor-pointer font-semibold">Consultas y cambios (últimos 100)</summary>{data.observations.map(o => <p key={o.id} className="mt-3 break-words text-sm">{o.recorded_at} · {data.offers.find(offer => offer.id === o.offer_id)?.title ?? o.offer_id} · {o.kind} · Evidencia {o.observed_at}</p>)}</details>
+      {data.simulations?.length === 0 && <p className="text-sm text-zinc-600">Sin simulaciones guardadas.</p>}
+      {data.policies && <details className="rounded-2xl border bg-white p-5"><summary className="cursor-pointer font-semibold">Versiones de tarifas (últimas 100)</summary>{data.policies?.map(p => <p key={p.id} className="mt-3 break-words text-sm">{p.created_at} · {p.config.generalPercent}% / {p.config.volumePercent}% · USD/ARS pasador {p.config.carrierArsPerUsd} ({p.config.carrierFxDate}) · {p.config.notes}</p>)}</details>}
+      {data.observations && <details className="rounded-2xl border bg-white p-5"><summary className="cursor-pointer font-semibold">Consultas y cambios (últimos 100)</summary>{data.observations.map(o => <p key={o.id} className="mt-3 break-words text-sm">{o.recorded_at} · {data.offers.find(offer => offer.id === o.offer_id)?.title ?? o.offer_id} · {o.kind} · Evidencia {o.observed_at}</p>)}</details>}
     </div>}
   </div>;
 }

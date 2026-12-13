@@ -3,7 +3,7 @@ import { getAdminClient } from "./admin-auth";
 import { readAllPages } from "./read-all-pages";
 import { readAdminProducts } from "./admin-catalog-read";
 import type { IntelligenceSupplier, SupplierOffer } from "./supplier-intelligence";
-import type { ImportInput, ImportPolicy, calculateImport } from "./import-costs";
+import { readSupplierHistory } from "./supplier-history";
 import type { ProductCost } from "./product-profit";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { TrackingConfig } from "./supplier-automation";
@@ -50,9 +50,6 @@ async function readTrackingWorkspace(db: SupabaseClient): Promise<TrackingWorksp
   };
 }
 
-export interface PolicyVersion { id: string; config: ImportPolicy; created_at: string }
-export interface SavedSimulation { id: string; title: string; input: ImportInput; result: ReturnType<typeof calculateImport>; policy_id: string; created_at: string }
-export interface SupplierProposal { id: string; offer_id: string; kind: string; status: string; before_value: Partial<SupplierOffer> | null; after_value: Partial<SupplierOffer>; created_at: string }
 export interface WorkspaceProduct { id: string; title: string; brand: string; model: string; sku: string; retail_price: number; stock: number; fulfillment_mode: string; supplier_available: boolean; has_variants?: boolean; category_id?: string }
 export interface WorkspaceCategory { id: string; name: string; slug: string }
 export interface WorkspaceVariant { id: string; product_id: string; title: string; sku: string | null; retail_price: number; options: Record<string, string> }
@@ -77,21 +74,16 @@ export async function readSupplierWorkspace() {
     if (["42703", "PGRST204"].includes(supplierResult.error.code)) return null;
     throw new Error("No se pudo leer el registro de proveedores.");
   }
-  const [offers, products, costs, variants, policies, simulations, proposals, purchases, observations, automation, crosslinks, categoriesResult] = await Promise.all([
+  const [offers, products, costs, variants, history, automation, crosslinks, categoriesResult] = await Promise.all([
     readAllPages<SupplierOffer>((from, to) => db.from("supplier_offers").select("*").order("id").range(from, to)),
     readAllPages<Record<string, unknown>>((from, to) => readAdminProducts(db, { from, size: to - from + 1 })),
     readAllPages<ProductCost>((from, to) => db.from("product_costs").select("*").order("product_id").range(from, to)),
     readAllPages<WorkspaceVariant>((from, to) => db.from("product_variants").select("id,product_id,title,sku,retail_price,options").order("id").range(from, to)),
-    db.from("import_cost_policies").select("id,config,created_at").order("created_at", { ascending: false }).limit(100),
-    db.from("import_simulations").select("*").order("created_at", { ascending: false }).limit(50),
-    db.from("supplier_proposals").select("*").order("created_at", { ascending: false }).limit(200),
-    db.from("import_purchases").select("id,simulation_id,approved_at,notes").order("approved_at", { ascending: false }).limit(50),
-    db.from("supplier_observations").select("id,offer_id,kind,observed_at,recorded_at,payload").order("recorded_at", { ascending: false }).limit(100),
+    readSupplierHistory(db),
     readTrackingWorkspace(db),
     readCrosslinkWorkspace(db),
     db.from("categories").select("id,name,slug").order("display_order"),
   ]);
-  for (const result of [policies, simulations, proposals, purchases, observations]) if (result.error) throw new Error("No se pudo completar el historial de proveedores.");
   // Send only the admin data required by this workspace; no profiles, credentials or checkout data.
   return {
     suppliers: supplierResult.data as IntelligenceSupplier[],
@@ -114,11 +106,7 @@ export async function readSupplierWorkspace() {
       has_variants: Boolean(p.has_variants),
       category_id: p.category_id ? String(p.category_id) : undefined,
     })),
-    policies: (policies.data ?? []) as PolicyVersion[],
-    simulations: (simulations.data ?? []) as SavedSimulation[],
-    proposals: (proposals.data ?? []) as SupplierProposal[],
-    purchases: purchases.data ?? [],
-    observations: observations.data ?? [],
+    ...history,
   };
 }
 
