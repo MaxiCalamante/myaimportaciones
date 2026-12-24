@@ -13,9 +13,9 @@ const date=(value:string|null|undefined)=>{if(!value)return'Sin consulta registr
 export function SupplierAutomationPanel({data}:{data:SupplierWorkspaceData}){
  const auto=data.automation,router=useRouter();const[pending,start]=useTransition(),[message,setMessage]=useState(''),[query,setQuery]=useState('');
  const[config,setConfig]=useState<TrackingConfig|null>(auto?.config??null);
- useEffect(()=>{const timer=setInterval(()=>{if(document.visibilityState==='visible')router.refresh();},30000);return()=>clearInterval(timer);},[router]);
+ useEffect(()=>{if(!auto?.config.enabled)return;const timer=setInterval(()=>{if(document.visibilityState==='visible')router.refresh();},30000);return()=>clearInterval(timer);},[router,auto?.config.enabled]);
  const act=(fn:()=>Promise<unknown>,success:string)=>{setMessage('');start(async()=>{try{const result=await fn();setMessage(typeof result==='string'?result:success);router.refresh();}catch(e){setMessage(e instanceof Error?e.message:'No se pudo completar la operación.');}});};
- if(!auto||!config)return <p className="rounded-2xl border bg-white p-5 text-sm">Se está preparando el motor de seguimiento. Las herramientas de ofertas y simulación permanecen disponibles.</p>;
+ if(!auto||!config)return <p className="rounded-2xl border bg-white p-5 text-sm">Seguimiento no disponible. No se ejecutó ninguna consulta de proveedor; las herramientas de ofertas y simulación permanecen disponibles según sus datos.</p>;
  const worker=auto.runs.find(r=>r.worker.startsWith('supabase-')&&r.completed_at&&r.status!=='error');
  const active=!!worker&&Date.parse(auto.snapshotAt)-Date.parse(worker.started_at)<90*60000;
  const connected=data.suppliers.filter(s=>data.offers.some(o=>o.supplier_id===s.id&&o.last_success_at&&Date.parse(auto.snapshotAt)-Date.parse(o.last_success_at)<86400000)).length;

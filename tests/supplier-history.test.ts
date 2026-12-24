@@ -73,7 +73,7 @@ test("the initial admin panel renders a partial-history alert even without tarif
     const { SupplierWorkspace } = await import("../src/components/admin/supplier-workspace");
     const history = await simulate(() => Response.json({ code: "42501" }, { status: 403 }));
     const data = { ...history, suppliers: [], offers: [], costs: [], variants: [], products: [],
-      categories: [], automation: null, crosslinks: null };
+      categories: [], workspaceIssues: [], automation: null, crosslinks: null };
     const html = renderToStaticMarkup(createElement(AppRouterContext.Provider,
       { value: {} as React.ContextType<typeof AppRouterContext> }, createElement(SupplierWorkspace, { data })));
     assert.match(html, /Historial parcial/);

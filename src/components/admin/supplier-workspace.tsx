@@ -56,12 +56,14 @@ export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
   function patchLine(id: string, values: Partial<ImportLine>) { setInput(i => ({ ...i, lines: i.lines.map(l => l.id === id ? { ...l, ...values } : l) })); }
 
   function addOffer(offer: SupplierOffer) {
+    const supplier = data.suppliers.find(s => s.id === offer.supplier_id);
+    if (!supplier || !activePolicy || !offer.origin_cost || !offer.currency) return;
     setInput(i => ({ ...i, lines: [...i.lines, { ...emptyLine(), title: `${offer.title} · ${offer.variant_key}`, offerId: offer.id, productId: offer.product_id ?? undefined,
       currency: offer.currency ?? "USD", origin: Number(offer.origin_cost ?? 0), kind: classifyImport(offer.title, offer.brand),
       acquisitionArsPerUnit: offer.currency === "ARS" ? 1 : fx, originUnitsPerUsd: offer.currency === "USD" ? 1 : unitsPerUsd,
       saleArs: offer.product_id ? data.variants.find(v => v.id === offer.variant_id)?.retail_price ?? data.products.find(p => p.id === offer.product_id)?.retail_price : undefined,
       sourceReference: offer.source_url, observedAt: offer.cost_checked_at ?? undefined,
-      sourceConfirmed: offerEvidence(offer, data.suppliers.find(s => s.id === offer.supplier_id)!).usable }] }));
+      sourceConfirmed: offerEvidence(offer, supplier).usable }] }));
     setTab("Simulador");
   }
 
@@ -70,7 +72,12 @@ export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
     catch (e) { return { value: null, error: e instanceof Error ? e.message : "Revisá la compra." }; }
   }, [input, activePolicy]);
 
-  const compared = useMemo(() => data.offers.filter(o => {
+  const activeOffers = useMemo(() => {
+    const activeSupplierIds = new Set(data.suppliers.map(s => s.id));
+    return data.offers.filter(o => activeSupplierIds.has(o.supplier_id));
+  }, [data.offers, data.suppliers]);
+  const excludedOffers = data.offers.length - activeOffers.length;
+  const compared = useMemo(() => activeOffers.filter(o => {
     const matchesSupplier = !supplierFilter || o.supplier_id === supplierFilter;
     const matchesQuery = !query || `${o.title} ${o.brand} ${o.model} ${o.external_id} ${o.variant_key}`.toLowerCase().includes(query.toLowerCase());
     const prod = o.product_id ? data.products.find(p => p.id === o.product_id) : undefined;
@@ -88,9 +95,16 @@ export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
         expenses: [{ label: "Otros gastos estimados por unidad", amountArs: extra, method: "quantity" }], expensesConfirmed: false, targetMargin: input.targetMargin }, activePolicy.config).lines[0];
     } catch { /* Missing FX remains pending. */ }
     return { o, supplier, evidence, result };
-  }).sort((a, b) => Number(b.evidence.usable) - Number(a.evidence.usable) || (a.result?.landedArs ?? Infinity) - (b.result?.landedArs ?? Infinity)), [data, supplierFilter, categoryFilter, query, activePolicy, fx, unitsPerUsd, extra, input.targetMargin]);
+  }).sort((a, b) => Number(b.evidence.usable) - Number(a.evidence.usable) || (a.result?.landedArs ?? Infinity) - (b.result?.landedArs ?? Infinity)), [data, activeOffers, supplierFilter, categoryFilter, query, activePolicy, fx, unitsPerUsd, extra, input.targetMargin]);
 
   return <div className="min-w-0 space-y-6">
+    {(data.workspaceIssues?.length ?? 0) > 0 && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
+      <strong>Lecturas auxiliares incompletas. Los datos de identidad siguen disponibles.</strong>
+      {data.workspaceIssues.map(issue => <p key={issue}>{issue}</p>)}
+    </div>}
+    {excludedOffers > 0 && <p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
+      {excludedOffers} oferta(s) sin proveedor activo quedan fuera del comparador y las acciones de vinculación. La exportación privada conserva sus referencias para revisión; no son evidencia de disponibilidad.
+    </p>}
     {data.historyIssues.length > 0 && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm">
       <strong>Historial parcial. Recargá para volver a intentar.</strong>
       {data.historyIssues.map(issue => <p key={issue}>{issue}</p>)}
@@ -111,7 +125,7 @@ export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
         link.click();
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
       }}>Descargar catálogo privado para cruce</button>
-      <SupplierProductLinks data={data} />
+      <SupplierProductLinks data={{ ...data, offers: activeOffers }} />
     </>}
     {tab==='Seguimiento'&&<SupplierAutomationPanel data={data}/>}
 
@@ -200,7 +214,7 @@ export function SupplierWorkspace({ data }: { data: SupplierWorkspaceData }) {
             )}
             {o.product_id && <p className="text-xs text-zinc-600">Stock propio MYA: consultar inventario verificado en Stock y costos. Disponibilidad del proveedor separada.</p>}
             <a href={o.source_url} target="_blank" rel="noreferrer" className="block text-sm text-sky-800 underline">Ficha de origen ↗</a>
-            <div className="flex flex-wrap gap-2"><button className={button} disabled={!o.origin_cost || pending} onClick={() => addOffer(o)}>Agregar a simulación</button><button className={secondary} disabled={pending || !supplier.automation_authorized || supplier.query_mode !== "product_page"} onClick={() => act(() => probeSupplierOfferAction(o.id), "Consulta registrada.")}>Verificar ficha</button></div>
+            <div className="flex flex-wrap gap-2"><button className={button} disabled={!activePolicy || !o.origin_cost || !o.currency || pending} onClick={() => addOffer(o)}>Agregar a simulación</button><button className={secondary} disabled={pending || !supplier.automation_authorized || supplier.query_mode !== "product_page"} onClick={() => act(() => probeSupplierOfferAction(o.id), "Consulta registrada.")}>Verificar ficha</button></div>
           </article>
         );
       })}</div>

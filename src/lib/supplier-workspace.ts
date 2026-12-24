@@ -8,6 +8,47 @@ import type { ProductCost } from "./product-profit";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { TrackingConfig } from "./supplier-automation";
 
+export class SupplierWorkspaceReadError extends Error {
+  constructor(readonly section: string, readonly code: string) {
+    super(`No se pudo cargar ${section} · ${code}.`);
+    this.name = "SupplierWorkspaceReadError";
+  }
+}
+
+function errorCode(error: unknown, status?: number) {
+  const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
+  return /^(?:[A-Z0-9]{5}|PGRST[0-9]{3})$/.test(code)
+    ? code : status && status >= 400 ? `HTTP ${status}` : "SIN_RESPUESTA";
+}
+
+async function checked<T extends { error: unknown; status?: number }>(section: string, query: PromiseLike<T>): Promise<T> {
+  try {
+    const result = await query;
+    if (result.error) throw new SupplierWorkspaceReadError(section, errorCode(result.error, result.status));
+    return result;
+  } catch (error) {
+    if (error instanceof SupplierWorkspaceReadError) throw error;
+    throw new SupplierWorkspaceReadError(section, errorCode(error));
+  }
+}
+
+async function rows<T>(section: string, query: PromiseLike<{ data: T[] | null; error: unknown; status?: number }>) {
+  const result = await checked(section, query);
+  if (!Array.isArray(result.data)) throw new SupplierWorkspaceReadError(section, "SIN_DATOS");
+  return { ...result, data: result.data };
+}
+
+async function optional<T>(issues: string[], name: string, read: () => Promise<T>) {
+  try { return await read(); }
+  catch (error) {
+    // Never serialize private request details.
+    const issue = error instanceof SupplierWorkspaceReadError ? error : new SupplierWorkspaceReadError(name, errorCode(error));
+    issues.push(issue.message);
+    console.warn("Compras y proveedores", issue.section, issue.code);
+    return null;
+  }
+}
+
 export interface TrackingWorkspace {
   config: TrackingConfig;
   snapshotAt: string;
@@ -21,28 +62,24 @@ export interface TrackingWorkspace {
 }
 
 async function readTrackingWorkspace(db: SupabaseClient): Promise<TrackingWorkspace | null> {
-  const settings = await db.from("supplier_tracking_settings").select("config").eq("id", true).single();
-  if (settings.error) {
-    if (["42P01", "PGRST205"].includes(settings.error.code)) return null;
-    throw new Error("No se pudo leer el motor de seguimiento.");
-  }
+  const settings = await checked("supplier_tracking_settings", db.from("supplier_tracking_settings").select("config").eq("id", true).single());
   if (!settings.data?.config) return null;
   const [queue, errors, health, runs, searches, decisions, issues] = await Promise.all([
-    db.from("supplier_sync_queue").select("id", { count: "exact", head: true }),
-    db.from("supplier_sync_queue").select("id", { count: "exact", head: true }).in("state", ["retry", "blocked"]),
-    db.from("supplier_source_health").select("*"),
-    db.from("supplier_sync_runs").select("*").order("started_at", { ascending: false }).limit(50),
-    db.from("supplier_search_requests").select("id,query,state,created_at").order("created_at", { ascending: false }).limit(12),
-    db.from("supplier_price_decisions").select("id,product_id,old_price,new_price,status,reason,basis").order("created_at", { ascending: false }).limit(30),
-    db.from("supplier_sync_queue").select("id,product_id,source_url,state,last_error,next_run_at,attempts").in("state", ["retry", "blocked"]).order("next_run_at").limit(50),
+    checked("supplier_sync_queue (total)", db.from("supplier_sync_queue").select("id", { count: "exact", head: true })),
+    checked("supplier_sync_queue (errores)", db.from("supplier_sync_queue").select("id", { count: "exact", head: true }).in("state", ["retry", "blocked"])),
+    rows("supplier_source_health", db.from("supplier_source_health").select("*")),
+    rows("supplier_sync_runs", db.from("supplier_sync_runs").select("*").order("started_at", { ascending: false }).limit(50)),
+    rows("supplier_search_requests", db.from("supplier_search_requests").select("id,query,state,created_at").order("created_at", { ascending: false }).limit(12)),
+    rows("supplier_price_decisions", db.from("supplier_price_decisions").select("id,product_id,old_price,new_price,status,reason,basis").order("created_at", { ascending: false }).limit(30)),
+    rows("supplier_sync_queue (incidencias)", db.from("supplier_sync_queue").select("id,product_id,source_url,state,last_error,next_run_at,attempts").in("state", ["retry", "blocked"]).order("next_run_at").limit(50)),
   ]);
-  for (const r of [queue, errors, health, runs, searches, decisions, issues]) if (r.error) throw new Error("No se pudo completar el estado de seguimiento.");
+  if (queue.count === null || errors.count === null) throw new SupplierWorkspaceReadError("supplier_sync_queue (conteo)", "SIN_DATOS");
   return {
     snapshotAt: new Date().toISOString(),
     config: settings.data.config as TrackingConfig,
     issues: issues.data ?? [],
-    queueTotal: queue.count ?? 0,
-    queueErrors: errors.count ?? 0,
+    queueTotal: queue.count,
+    queueErrors: errors.count,
     health: health.data ?? [],
     runs: runs.data ?? [],
     searches: searches.data ?? [],
@@ -74,39 +111,26 @@ export interface CrosslinkWorkspace {
 
 async function readCrosslinkWorkspace(db: SupabaseClient): Promise<CrosslinkWorkspace | null> {
   const [jobs, decisions] = await Promise.all([
-    readAllPages<CrosslinkWorkspace["jobs"][number]>((from, to) => db.from("supplier_discovery_jobs").select("id,supplier_id,kind,query,source_url,product_ids,state,last_success_at,last_error,report").order("id").range(from, to)),
-    db.from("supplier_link_decisions").select("id,offer_id,product_id,variant_id,status,method,reason,created_at").order("created_at", { ascending: false }).limit(100),
+    readAllPages<CrosslinkWorkspace["jobs"][number]>((from, to) => rows("supplier_discovery_jobs", db.from("supplier_discovery_jobs").select("id,supplier_id,kind,query,source_url,product_ids,state,last_success_at,last_error,report").order("id").range(from, to))),
+    rows("supplier_link_decisions", db.from("supplier_link_decisions").select("id,offer_id,product_id,variant_id,status,method,reason,created_at").order("created_at", { ascending: false }).limit(100)),
   ]);
-  if (decisions.error) throw new Error("No se pudo leer la auditoría de vínculos.");
-  return { jobs, decisions: decisions.data ?? [] };
+  return { jobs, decisions: decisions.data };
 }
 
-export async function readSupplierWorkspace() {
-  const db = await getAdminClient();
-  const supplierResult = await db.from("suppliers").select("id,name,website,official_key,query_mode,automation_authorized,freshness_hours,is_active,capabilities").eq("is_active",true).order("name");
-  if (supplierResult.error) {
-    if (["42703", "PGRST204"].includes(supplierResult.error.code)) return null;
-    throw new Error("No se pudo leer el registro de proveedores.");
-  }
-  const [offers, products, costs, variants, history, automation, crosslinks, categoriesResult] = await Promise.all([
-    readAllPages<SupplierOffer>((from, to) => db.from("supplier_offers").select("*").order("id").range(from, to)),
-    readAllPages<Record<string, unknown>>((from, to) => readAdminProducts(db, { from, size: to - from + 1 })),
-    readAllPages<ProductCost>((from, to) => db.from("product_costs").select("*").order("product_id").range(from, to)),
-    readAllPages<WorkspaceVariant>((from, to) => db.from("product_variants").select("id,product_id,title,sku,retail_price,options,stock,stock_verified_at,is_active,commercial_status,fulfillment_mode").order("id").range(from, to)),
-    readSupplierHistory(db),
-    readTrackingWorkspace(db),
-    readCrosslinkWorkspace(db),
-    db.from("categories").select("id,name,slug").order("display_order"),
+/** Essential admin identity reads only: no tracking, history or external supplier request. */
+export async function readSupplierIdentity(db: SupabaseClient) {
+  const supplierResult = await rows("suppliers", db.from("suppliers").select("id,name,website,official_key,query_mode,automation_authorized,freshness_hours,is_active,capabilities").eq("is_active",true).order("name"));
+  const [offers, products, costs, variants] = await Promise.all([
+    readAllPages<SupplierOffer>((from, to) => rows("supplier_offers", db.from("supplier_offers").select("*").order("id").range(from, to))),
+    readAllPages<Record<string, unknown>>((from, to) => rows("products / admin_catalog_page", readAdminProducts(db, { from, size: to - from + 1 }))),
+    readAllPages<ProductCost>((from, to) => rows("product_costs", db.from("product_costs").select("*").order("product_id").range(from, to))),
+    readAllPages<WorkspaceVariant>((from, to) => rows("product_variants", db.from("product_variants").select("id,product_id,title,sku,retail_price,options,stock,stock_verified_at,is_active,commercial_status,fulfillment_mode").order("id").range(from, to))),
   ]);
-  // Send only the admin data required by this workspace; no profiles, credentials or checkout data.
   return {
     suppliers: supplierResult.data as IntelligenceSupplier[],
     offers,
     costs,
     variants,
-    automation,
-    crosslinks,
-    categories: (categoriesResult.data ?? []) as WorkspaceCategory[],
     products: products.map(p => ({
       id: String(p.id),
       title: String(p.title),
@@ -127,6 +151,30 @@ export async function readSupplierWorkspace() {
       has_variants: Boolean(p.has_variants),
       category_id: p.category_id ? String(p.category_id) : undefined,
     })),
+  };
+}
+
+export async function readSupplierWorkspace() {
+  // Never catch or downgrade authentication/authorization failures.
+  return readSupplierWorkspaceFromClient(await getAdminClient());
+}
+
+/** Server-only read helper; accepts the administrator-scoped client, or a synthetic test client. */
+export async function readSupplierWorkspaceFromClient(db: SupabaseClient) {
+  const workspaceIssues: string[] = [];
+  const [identity, history, automation, crosslinks, categoriesResult] = await Promise.all([
+    readSupplierIdentity(db),
+    readSupplierHistory(db),
+    optional(workspaceIssues, "Seguimiento", () => readTrackingWorkspace(db)),
+    optional(workspaceIssues, "Vínculos asistidos", () => readCrosslinkWorkspace(db)),
+    optional(workspaceIssues, "categories", () => rows("categories", db.from("categories").select("id,name,slug").order("display_order"))),
+  ]);
+  return {
+    ...identity,
+    automation,
+    crosslinks,
+    categories: categoriesResult ? categoriesResult.data as WorkspaceCategory[] : null,
+    workspaceIssues,
     ...history,
   };
 }

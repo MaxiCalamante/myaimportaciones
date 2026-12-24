@@ -38,7 +38,7 @@ export function privateCatalog(data: Source) {
     offers: data.offers.filter(o => o.product_id && catalogLink(o.source_url)).map(o => ({
       productId: o.product_id, variantId: o.variant_id, supplier: suppliers.get(o.supplier_id) ?? null,
       reference: o.external_id, variantKey: o.variant_key, url: catalogLink(o.source_url),
-      brand: o.brand, model: o.model, gtin: o.gtin, verification: o.verification,
+      brand: o.brand, model: o.model, gtin: o.gtin, verification: suppliers.has(o.supplier_id) ? o.verification : "pending",
     })),
   };
 }
