@@ -75,3 +75,18 @@ test('owner activation script atomically selects the current verified acquisitio
   assert.equal((await f.db.query<{retail_usd:string}>('select retail_usd from product_usd_prices')).rows[0].retail_usd,'40.000000');
  }finally{await f.db.close();}
 });
+
+test('manual emergency conversion does not renew expired USDT acquisition or alter canonical USD',async()=>{
+ const f=await fixture();try{
+  await selectUsdt(f);
+  const config={acquisitionFxMode:'usdt',acquisitionArsPerUsd:1660,usdtQuotedAt:'2026-12-12T13:00:00Z',fxConfirmedOn:'2026-12-12'};
+  await f.db.query('insert into supplier_tracking_settings(id,config)values(true,$1)',[config]);
+  await f.db.query("select store_manual_rate_v1(1700,2,'Contingencia de venta aprobada QA')");
+  const snapshot=(await f.db.query<{r:{source:string;kind:string;status:string}}> ('select store_exchange_public_v1()r')).rows[0].r;
+  assert.equal(snapshot.source,'manual');assert.equal(snapshot.status,'valid');assert.equal(snapshot.kind,'usdt');
+  const actual=(await f.db.query<{config:typeof config}>('select config from supplier_tracking_settings')).rows[0].config;
+  assert.deepEqual(actual,config);
+  assert.equal((await f.db.query<{retail_usd:string}>('select retail_usd from product_usd_prices')).rows[0].retail_usd,'40.000000');
+  assert.equal((await f.db.query<{n:number}>('select count(*)::int n from supplier_fx_quotes')).rows[0].n,0);
+ }finally{await f.db.close();}
+});

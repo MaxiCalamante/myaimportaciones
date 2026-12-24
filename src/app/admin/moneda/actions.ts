@@ -2,7 +2,7 @@
 import{AdminFormError,runAdminFormAction}from'@/lib/admin-action-result';
 import {getAdminClient} from '@/lib/admin-auth';
 import {createCommerceService} from '@/lib/supabase/service';
-import {refreshExchangeRate} from '@/lib/exchange-rate';
+import {ExchangeRefreshError,refreshExchangeRate,validateManualEmergencyRate} from '@/lib/exchange-rate';
 import {revalidatePath} from 'next/cache';
 import type{ProfitabilityResult}from'@/lib/profitability';
 export async function previewUsdProfitability(input:{productId:string;variantId:string|null;retail:string;wholesale:string;paymentMethod:string;rate:string}){
@@ -31,9 +31,18 @@ async function saveMoneySettingsImpl(form:FormData){
  if(r.error)throw new AdminFormError('No se guardó la configuración. Revisá valores, márgenes y motivo.');
  await refreshExchangeRate(createCommerceService());revalidatePath('/','layout');
 }
-async function refreshMoneyRateImpl(){await getAdminClient();await refreshExchangeRate(createCommerceService(),true);revalidatePath('/','layout');}
+async function refreshMoneyRateImpl(){
+ await getAdminClient();
+ try{await refreshExchangeRate(createCommerceService(),true);}
+ catch(error){if(error instanceof ExchangeRefreshError)throw new AdminFormError(error.message);throw new AdminFormError('No se pudo confirmar una cotización nueva. Revisá el último error del panel.');}
+ finally{revalidatePath('/','layout');}
+}
 async function saveEmergencyRateImpl(form:FormData){
- const db=await getAdminClient();const r=await db.rpc('store_manual_rate_v1',{rate_input:String(form.get('rate')),hours_input:Number(form.get('hours')),note_input:form.get('note')});
+ const db=await getAdminClient();
+ let input:ReturnType<typeof validateManualEmergencyRate>;
+ try{input=validateManualEmergencyRate(form);}
+ catch(error){if(error instanceof ExchangeRefreshError)throw new AdminFormError(error.message);throw error;}
+ const r=await db.rpc('store_manual_rate_v1',{rate_input:input.rate,hours_input:input.hours,note_input:input.note});
  if(r.error)throw new AdminFormError('No se guardó la cotización de emergencia. Revisá el importe, la vigencia y el motivo.');revalidatePath('/','layout');
 }
 async function saveUsdProductImpl(form:FormData){
